@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/demodata"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/httpapi"
+	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/postgres"
 )
 
 func main() {
@@ -26,17 +26,20 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	demo, err := demodata.Catalog()
+	connect, cancel := context.WithTimeout(ctx, 5*time.Second)
+	pool, err := postgres.Open(connect, os.Getenv("QQG_DATABASE_URL"))
+	cancel()
 	if err != nil {
 		return err
 	}
+	defer pool.Close()
 	addr := os.Getenv("QQG_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.New(demo),
+		Handler:           httpapi.New(postgres.NewCatalog(pool)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
