@@ -11,13 +11,40 @@ import (
 
 // Creator contains only data intended for the public catalog.
 type Creator struct {
-	Slug        string   `json:"slug"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	Languages   []string `json:"languages"`
-	Topics      []string `json:"topics"`
-	Platforms   []string `json:"platforms"`
-	Cover       string   `json:"cover"`
+	Slug          string   `json:"slug"`
+	Name          string   `json:"name"`
+	Description   string   `json:"description"`
+	Languages     []string `json:"languages"`
+	Topics        []string `json:"topics"`
+	Platforms     []string `json:"platforms"`
+	Cover         string   `json:"cover"`
+	FeaturedTitle string   `json:"featuredTitle,omitempty"`
+}
+
+type Profile struct {
+	Creator
+	About string `json:"about,omitempty"`
+	Work  *Work  `json:"work,omitempty"`
+}
+
+type Work struct {
+	Title      string   `json:"title"`
+	Format     string   `json:"format"`
+	Summary    string   `json:"summary"`
+	Cover      string   `json:"cover"`
+	Paragraphs []string `json:"paragraphs"`
+}
+
+type CollectionSeed struct {
+	Title        string   `json:"title"`
+	Description  string   `json:"description"`
+	CreatorSlugs []string `json:"creatorSlugs"`
+}
+
+type Collection struct {
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	Creators    []Creator `json:"creators"`
 }
 
 type Filter struct {
@@ -34,27 +61,34 @@ type Facets struct {
 }
 
 type Result struct {
-	Creators []Creator `json:"creators"`
-	Facets   Facets    `json:"facets"`
+	Creators        []Creator `json:"creators"`
+	Facets          Facets    `json:"facets"`
+	CollectionTitle string    `json:"collectionTitle"`
 }
 
 type Catalog struct {
-	creators []Creator
-	bySlug   map[string]Creator
-	facets   Facets
+	creators   []Creator
+	bySlug     map[string]Profile
+	facets     Facets
+	collection Collection
 }
 
-func New(creators []Creator) (*Catalog, error) {
-	c := &Catalog{creators: slices.Clone(creators), bySlug: make(map[string]Creator, len(creators))}
+func New(profiles []Profile, seed CollectionSeed) (*Catalog, error) {
+	c := &Catalog{creators: make([]Creator, 0, len(profiles)), bySlug: make(map[string]Profile, len(profiles))}
 	languages, topics, platforms := map[string]struct{}{}, map[string]struct{}{}, map[string]struct{}{}
-	for _, creator := range c.creators {
+	for _, profile := range profiles {
+		if profile.Work != nil {
+			profile.FeaturedTitle = profile.Work.Title
+		}
+		creator := profile.Creator
 		if creator.Slug == "" || creator.Name == "" {
 			return nil, fmt.Errorf("catalog fixture must have a slug and name")
 		}
 		if _, exists := c.bySlug[creator.Slug]; exists {
 			return nil, fmt.Errorf("duplicate catalog slug %q", creator.Slug)
 		}
-		c.bySlug[creator.Slug] = creator
+		c.bySlug[creator.Slug] = profile
+		c.creators = append(c.creators, creator)
 		for _, lang := range creator.Languages {
 			languages[lang] = struct{}{}
 		}
@@ -65,6 +99,14 @@ func New(creators []Creator) (*Catalog, error) {
 			platforms[platform] = struct{}{}
 		}
 	}
+	c.collection = Collection{Title: seed.Title, Description: seed.Description, Creators: make([]Creator, 0, len(seed.CreatorSlugs))}
+	for _, slug := range seed.CreatorSlugs {
+		profile, ok := c.bySlug[slug]
+		if !ok {
+			return nil, fmt.Errorf("featured collection references unknown creator %q", slug)
+		}
+		c.collection.Creators = append(c.collection.Creators, profile.Creator)
+	}
 	c.facets = Facets{
 		Languages: slices.Sorted(maps.Keys(languages)),
 		Topics:    slices.Sorted(maps.Keys(topics)),
@@ -74,7 +116,7 @@ func New(creators []Creator) (*Catalog, error) {
 }
 
 func (c *Catalog) List(filter Filter) Result {
-	result := Result{Creators: make([]Creator, 0), Facets: c.facets}
+	result := Result{Creators: make([]Creator, 0), Facets: c.facets, CollectionTitle: c.collection.Title}
 	terms := strings.Fields(normalize(filter.Query))
 	for _, creator := range c.creators {
 		if !includes(creator.Languages, filter.Language) || !includes(creator.Topics, filter.Topic) || !includes(creator.Platforms, filter.Platform) {
@@ -90,9 +132,13 @@ func (c *Catalog) List(filter Filter) Result {
 	return result
 }
 
-func (c *Catalog) Find(slug string) (Creator, bool) {
+func (c *Catalog) Find(slug string) (Profile, bool) {
 	creator, ok := c.bySlug[slug]
 	return creator, ok
+}
+
+func (c *Catalog) FeaturedCollection() Collection {
+	return c.collection
 }
 
 func normalize(value string) string {

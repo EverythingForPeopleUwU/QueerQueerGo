@@ -1,0 +1,57 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script lang="ts">
+  import { tick } from 'svelte';
+  import { creatorPath, type Creator } from '#lib/catalog.ts';
+  import Cover from '#lib/components/Cover.svelte';
+
+  let { creators, from, list = false }: { creators: Creator[]; from: string; list?: boolean } = $props();
+  let selected = $state<Creator>();
+  let dialog: HTMLDialogElement;
+  let opener: HTMLButtonElement | null = null;
+
+  async function openPreview(creator: Creator, button: HTMLButtonElement) {
+    selected = creator;
+    opener = button;
+    await tick();
+    dialog.showModal();
+  }
+</script>
+
+{#snippet metadata(creator: Creator)}
+  <span class="card-meta">
+    {#if creator.topics.length}<span class="topic">{creator.topics.join(' · ')}</span>{/if}
+    {#if creator.languages.length}<span>{creator.languages.join(' · ')}</span>{/if}
+  </span>
+{/snippet}
+
+<ul class="results" class:list>
+  {#each creators as creator (creator.slug)}
+    <li class="creator-card">
+      <button class="card-button" type="button" aria-haspopup="dialog" onclick={(event) => openPreview(creator, event.currentTarget)}>
+        <Cover cover={creator.cover} />
+        <span class="card-name">{creator.name}<span class="arrow" aria-hidden="true">↗</span></span>
+        <span class="card-description">{creator.description}</span>
+        {@render metadata(creator)}
+      </button>
+    </li>
+  {/each}
+</ul>
+
+<dialog class="preview" bind:this={dialog} aria-labelledby="preview-title" onclose={() => opener?.focus()}>
+  <div class="preview-head">
+    <p class="eyebrow">Быстрое знакомство</p>
+    <form method="dialog"><button class="button preview-close" type="submit">Закрыть</button></form>
+  </div>
+  {#if selected}
+    <div class="preview-body">
+      <Cover cover={selected.cover} />
+      <h2 id="preview-title">{selected.name}</h2>
+      <p>{selected.description}</p>
+      {@render metadata(selected)}
+      {#if selected.featuredTitle}<p class="teaser">С чего начать <strong>{selected.featuredTitle}</strong></p>{/if}
+      <a class="button primary" href={creatorPath(selected.slug, from)} onclick={() => dialog.close()}>
+        Открыть страницу <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  {/if}
+</dialog>

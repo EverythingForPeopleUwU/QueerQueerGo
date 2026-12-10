@@ -1,18 +1,26 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import '../app.css';
+  import { page } from '$app/state';
+  import { collectionPath } from '#lib/catalog.ts';
   import type { LayoutProps } from './$types';
 
   let { children }: LayoutProps = $props();
 </script>
 
 <a class="skip" href="#main">К содержимому</a>
-<header class="wrap site-header">
-  <a class="brand" href="/"><span aria-hidden="true"></span>QueerQueerGo</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>QueerQueerGo</a>
+    <nav class="main-nav" aria-label="Разделы">
+      <a href="/" aria-current={page.url.pathname === '/' ? 'page' : undefined}>Каталог</a>
+      <a href={collectionPath} aria-current={page.url.pathname === collectionPath ? 'page' : undefined}>Подборки</a>
+    </nav>
+  </div>
 </header>
 <main class="wrap" id="main">
   {@render children()}
 </main>
 <footer class="wrap site-footer">
-  <p>QueerQueerGo · Каталог на вымышленных данных</p>
+  <p>QueerQueerGo · Демонстрационные профили и работы</p>
 </footer>
