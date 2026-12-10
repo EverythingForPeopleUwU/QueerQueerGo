@@ -16,14 +16,14 @@ var creatorsJSON []byte
 //go:embed collection.json
 var collectionJSON []byte
 
-func Catalog() (*catalog.Catalog, error) {
+func Load() ([]catalog.Profile, catalog.CollectionSeed, error) {
+	var collection catalog.CollectionSeed
 	var creators []catalog.Profile
 	if err := json.Unmarshal(creatorsJSON, &creators); err != nil {
-		return nil, fmt.Errorf("decode catalog fixtures: %w", err)
+		return nil, collection, fmt.Errorf("decode catalog fixtures: %w", err)
 	}
-	var collection catalog.CollectionSeed
 	if err := json.Unmarshal(collectionJSON, &collection); err != nil {
-		return nil, fmt.Errorf("decode featured collection fixture: %w", err)
+		return nil, collection, fmt.Errorf("decode featured collection fixture: %w", err)
 	}
-	return catalog.New(creators, collection)
+	return creators, collection, nil
 }

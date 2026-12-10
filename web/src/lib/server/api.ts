@@ -3,13 +3,22 @@
 import { env } from 'node:process';
 import { error } from '@sveltejs/kit';
 
-export async function getCatalogData<T>(fetch: typeof globalThis.fetch, path: string): Promise<T> {
+export async function getCatalogData<T>(
+  fetch: typeof globalThis.fetch,
+  path: string,
+  notFound = 'Карточка не найдена.'
+): Promise<T> {
   const origin = env.QQG_API_URL ?? 'http://127.0.0.1:8080';
   const response = await fetch(new URL(path, origin), {
     signal: AbortSignal.timeout(4_000)
   }).catch(() => error(503, 'Каталог временно недоступен. Попробуй обновить страницу.'));
-  if (response.status === 404) error(404, 'Карточка не найдена.');
-  if (response.status === 400) error(400, 'Запрос слишком длинный. Попробуй сократить его.');
+  if (response.status === 404) error(404, notFound);
+  if (response.status === 400) {
+    const body = await response.json().catch(() => null);
+    error(400, body?.error === 'query_too_long'
+      ? 'Запрос слишком длинный. Попробуй сократить его.'
+      : 'В запросе есть недопустимые символы. Попробуй изменить его.');
+  }
   if (!response.ok) error(503, 'Каталог временно недоступен. Попробуй обновить страницу.');
   return response.json() as Promise<T>;
 }
