@@ -18,6 +18,9 @@ func New(c *catalog.Catalog) http.Handler {
 	mux.HandleFunc("GET /health/live", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	mux.HandleFunc("GET /api/v1/collections/featured", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, c.FeaturedCollection())
+	})
 	mux.HandleFunc("GET /api/v1/creators", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		filter := catalog.Filter{

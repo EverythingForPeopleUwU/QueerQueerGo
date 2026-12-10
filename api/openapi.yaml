@@ -48,9 +48,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Creator'
+                $ref: '#/components/schemas/Profile'
         '404':
           $ref: '#/components/responses/Error'
+  /api/v1/collections/featured:
+    get:
+      operationId: getFeaturedCollection
+      responses:
+        '200':
+          description: The editorial collection and its creators in editorial order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collection'
 components:
   responses:
     Error:
@@ -82,10 +92,42 @@ components:
         cover:
           type: string
           enum: [culture, games, science, audio, cinema, travel]
+        featuredTitle: { type: string }
+    Profile:
+      allOf:
+        - $ref: '#/components/schemas/Creator'
+        - type: object
+          properties:
+            about: { type: string }
+            work:
+              $ref: '#/components/schemas/Work'
+    Work:
+      type: object
+      required: [title, format, summary, cover, paragraphs]
+      properties:
+        title: { type: string }
+        format: { type: string }
+        summary: { type: string }
+        cover:
+          $ref: '#/components/schemas/Creator/properties/cover'
+        paragraphs:
+          type: array
+          items: { type: string }
+    Collection:
+      type: object
+      required: [title, description, creators]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        creators:
+          type: array
+          items:
+            $ref: '#/components/schemas/Creator'
     Catalog:
       type: object
-      required: [creators, facets]
+      required: [creators, facets, collectionTitle]
       properties:
+        collectionTitle: { type: string }
         creators:
           type: array
           items:

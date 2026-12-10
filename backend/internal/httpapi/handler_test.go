@@ -37,6 +37,41 @@ func TestPublicCatalog(t *testing.T) {
 	}
 }
 
+func TestFeaturedCollectionAndWork(t *testing.T) {
+	fixtures, err := demodata.Catalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := httpapi.New(fixtures)
+	request := func(path string, destination any) string {
+		t.Helper()
+		reply := httptest.NewRecorder()
+		api.ServeHTTP(reply, httptest.NewRequest(http.MethodGet, path, nil))
+		if reply.Code != http.StatusOK {
+			t.Fatalf("%s returned %d", path, reply.Code)
+		}
+		if err := json.Unmarshal(reply.Body.Bytes(), destination); err != nil {
+			t.Fatal(err)
+		}
+		return reply.Body.String()
+	}
+	var collection catalog.Collection
+	body := request("/api/v1/collections/featured", &collection)
+	if len(collection.Creators) != 2 || collection.Creators[0].Slug != "lola" || collection.Creators[1].Slug != "kim-kadr" {
+		t.Fatalf("unexpected collection order: %+v", collection.Creators)
+	}
+	var profile catalog.Profile
+	request("/api/v1/creators/lola", &profile)
+	if profile.Work == nil || len(profile.Work.Paragraphs) == 0 || profile.Work.Title != collection.Creators[0].FeaturedTitle {
+		t.Fatalf("work and preview disagree: %+v", profile)
+	}
+	var result catalog.Result
+	listing := request("/api/v1/creators", &result)
+	if result.CollectionTitle != collection.Title || strings.Contains(body, `"paragraphs"`) || strings.Contains(listing, `"paragraphs"`) {
+		t.Fatal("catalog and collection must list summaries only")
+	}
+}
+
 func TestErrorsAndEmptyCatalog(t *testing.T) {
 	fixtures, err := demodata.Catalog()
 	if err != nil {

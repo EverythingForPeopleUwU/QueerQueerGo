@@ -11,12 +11,19 @@ import (
 )
 
 //go:embed creators.json
-var fixtures []byte
+var creatorsJSON []byte
+
+//go:embed collection.json
+var collectionJSON []byte
 
 func Catalog() (*catalog.Catalog, error) {
-	var creators []catalog.Creator
-	if err := json.Unmarshal(fixtures, &creators); err != nil {
+	var creators []catalog.Profile
+	if err := json.Unmarshal(creatorsJSON, &creators); err != nil {
 		return nil, fmt.Errorf("decode catalog fixtures: %w", err)
 	}
-	return catalog.New(creators)
+	var collection catalog.CollectionSeed
+	if err := json.Unmarshal(collectionJSON, &collection); err != nil {
+		return nil, fmt.Errorf("decode featured collection fixture: %w", err)
+	}
+	return catalog.New(creators, collection)
 }

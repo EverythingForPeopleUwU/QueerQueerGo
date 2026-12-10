@@ -5,4 +5,4 @@
   let { cover }: { cover: Creator['cover'] } = $props();
 </script>
 
-<div class="cover" data-cover={cover} aria-hidden="true"></div>
+<span class="cover" data-cover={cover} aria-hidden="true"></span>
