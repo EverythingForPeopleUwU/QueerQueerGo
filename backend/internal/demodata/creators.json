@@ -1,0 +1,8 @@
+[
+  {"slug":"lola","name":"Лола / Lola","description":"Собирает истории квир-культуры и переводит их на узбекский.","languages":["Узбекский","Русский"],"topics":["Квир-культура","Кино"],"platforms":["YouTube","Telegram"],"cover":"culture"},
+  {"slug":"sasha-pixel","name":"Саша Пиксель","description":"Говорит об играх, в которых хочется пожить подольше.","languages":["Русский"],"topics":["Игры"],"platforms":["YouTube","TikTok"],"cover":"games"},
+  {"slug":"alma-orbit","name":"Alma Orbit","description":"Устраивает экскурсии по физике повседневных вещей.","languages":["Английский"],"topics":["Наука"],"platforms":["YouTube"],"cover":"science"},
+  {"slug":"nargiz-rust","name":"Наргиз Руст","description":"Записывает звуки города и разговоры о местной музыке.","languages":["Узбекский"],"topics":["Музыка","Путешествия"],"platforms":["Подкасты","Telegram"],"cover":"audio"},
+  {"slug":"kim-kadr","name":"Ким Кадр","description":"Обсуждает кино, монтаж и квир-персонажей за кадром.","languages":["Русский","Английский"],"topics":["Кино","Квир-культура"],"platforms":["YouTube","Telegram"],"cover":"cinema"},
+  {"slug":"ren-miles","name":"Ren Miles","description":"Путешествует на общественном транспорте и рисует маршруты.","languages":["Английский"],"topics":["Путешествия"],"platforms":["TikTok","YouTube"],"cover":"travel"}
+]
