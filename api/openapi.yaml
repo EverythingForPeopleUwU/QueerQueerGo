@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: QueerQueerGo Catalog API
+  version: 0.1.0
+paths:
+  /health/live:
+    get:
+      operationId: checkLiveness
+      responses:
+        '200':
+          description: The API process is running.
+  /api/v1/creators:
+    get:
+      operationId: listCreators
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: language
+          in: query
+          schema: { type: string }
+        - name: topic
+          in: query
+          schema: { type: string }
+        - name: platform
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Public creators and all available facet values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        '400':
+          $ref: '#/components/responses/Error'
+  /api/v1/creators/{slug}:
+    get:
+      operationId: getCreator
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: A public creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Creator'
+        '404':
+          $ref: '#/components/responses/Error'
+components:
+  responses:
+    Error:
+      description: An unsuccessful request.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+  schemas:
+    Creator:
+      type: object
+      required: [slug, name, description, languages, topics, platforms, cover]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        description: { type: string }
+        languages:
+          type: array
+          items: { type: string }
+        topics:
+          type: array
+          items: { type: string }
+        platforms:
+          type: array
+          items: { type: string }
+        cover:
+          type: string
+          enum: [culture, games, science, audio, cinema, travel]
+    Catalog:
+      type: object
+      required: [creators, facets]
+      properties:
+        creators:
+          type: array
+          items:
+            $ref: '#/components/schemas/Creator'
+        facets:
+          type: object
+          required: [languages, topics, platforms]
+          properties:
+            languages:
+              type: array
+              items: { type: string }
+            topics:
+              type: array
+              items: { type: string }
+            platforms:
+              type: array
+              items: { type: string }
