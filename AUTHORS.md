@@ -4,9 +4,16 @@
 
 ## Contributors
 
-To be credited, add an entry in your contribution pull request or open a separate pull request later. Use the name or pseudonym you want published. A profile link and a short description of your contribution are optional. If you already have an entry, you can update it. You can also leave your name off this list.
+To appear on the website’s **Авторикс** page, add or update an entry in [CONTRIBUTORS.json](CONTRIBUTORS.json) in your contribution pull request or a separate pull request. Choose the name or pseudonym you want published. The contribution description and GitHub username are optional. Adding a username shows a profile link and GitHub activity on the site. Join the list only if you want to be publicly credited.
 
-Example entry: `- **Your chosen name** — translated the catalog interface.`
+```json
+{
+  "name": "Your chosen name",
+  "contribution": "Перевод интерфейса каталога"
+}
+```
+
+The site shows commits reported by GitHub for the default branch and counts the pull requests each listed account opened and had merged in this repository.
 
 The contributor list recognizes work such as code, design, translation, documentation, and review. A listing is optional, does not transfer copyright, and does not create an attribution requirement for downstream users.
 
