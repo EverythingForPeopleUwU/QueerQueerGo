@@ -80,7 +80,7 @@ Use a branch and pull request for each change. Use `feat/codex/...` for features
 
 ## License and attribution
 
-QueerQueerGo is licensed under the GNU Affero General Public License, version 3 or any later version (`AGPL-3.0-or-later`). [LICENSE](LICENSE) contains the unmodified GNU AGPL-3.0 text. A Section 7(b) attribution term applies to the original material identified in [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md). The required attribution for that material is **`Made by Arina with love <3`**. See [AUTHORS.md](AUTHORS.md) for project credits.
+QueerQueerGo is licensed under the GNU Affero General Public License, version 3 or any later version (`AGPL-3.0-or-later`). [LICENSE](LICENSE) contains the unmodified GNU AGPL-3.0 text. A Section 7(b) attribution term applies to the original material identified in [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md). Preserve **`Made by Arina with love <3`** in the applicable source or in the Appropriate Legal Notices. The [short-excerpt permission](ADDITIONAL_TERMS.md#short-excerpts) allows that line to be omitted for qualifying snippets. See [AUTHORS.md](AUTHORS.md) for project credits and how to add yours.
 
 The AGPL permissions and copyleft obligations continue to apply, including commercial use, modification, forks, redistribution, and self-hosting. Donations, paid services, and subscriptions remain permitted under the license.
 
