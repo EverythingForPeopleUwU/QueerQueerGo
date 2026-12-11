@@ -31,6 +31,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <p lang="en">{'Made by Arina with love <3'}</p>
   <nav class="footer-links" aria-label="Лицензия и исходный код">
     <a href={data.source.url}>{data.source.corresponding ? 'Исходный код этой версии' : 'Репозиторий проекта'}</a>
+    <a href="/contributors" aria-current={page.url.pathname === '/contributors' ? 'page' : undefined}>Авторикс</a>
     <a href="/legal">Лицензия и авторство</a>
   </nav>
 </footer>

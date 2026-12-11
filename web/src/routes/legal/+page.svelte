@@ -19,5 +19,6 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <li><a class="text-link" href="/legal/license" data-sveltekit-reload>GNU AGPL-3.0 license text</a></li>
     <li><a class="text-link" href="/legal/terms" data-sveltekit-reload>Additional attribution terms under Section 7(b)</a></li>
     <li><a class="text-link" href={data.source.url}>{data.source.corresponding ? 'Corresponding Source' : 'Project repository'}</a></li>
+    <li lang="ru"><a class="text-link" href="/contributors">Авторикс</a></li>
   </ul>
 </section>
