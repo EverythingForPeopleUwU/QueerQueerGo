@@ -23,7 +23,7 @@ type CatalogReader interface {
 	FeaturedCollection(context.Context) (catalog.Collection, bool, error)
 }
 
-func New(c CatalogReader) http.Handler {
+func New(c CatalogReader) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/live", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

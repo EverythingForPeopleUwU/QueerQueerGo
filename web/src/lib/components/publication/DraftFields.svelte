@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script lang="ts">
+  import { covers, type PublicationFields } from '#lib/publication.ts';
+  let { fields }: { fields?: PublicationFields } = $props();
+</script>
+
+<label>Имя или псевдоним<input name="name" value={fields?.name ?? ''} required maxlength="100" /></label>
+<label>Краткое описание<input name="description" value={fields?.description ?? ''} required maxlength="240" /></label>
+<label>О себе<textarea name="about" rows="4" maxlength="3000">{fields?.about ?? ''}</textarea></label>
+<div class="demo-fields">
+  <label>Языки через запятую<input name="languages" value={fields?.languages.join(', ') ?? ''} required maxlength="740" /></label>
+  <label>Темы через запятую<input name="topics" value={fields?.topics.join(', ') ?? ''} required maxlength="740" /></label>
+  <label>Площадки через запятую<input name="platforms" value={fields?.platforms.join(', ') ?? ''} maxlength="740" /></label>
+  <label>Демообложка
+    <select name="cover" value={fields?.cover ?? 'culture'}>
+      {#each Object.entries(covers) as [value, label]}<option {value}>{label}</option>{/each}
+    </select>
+  </label>
+</div>

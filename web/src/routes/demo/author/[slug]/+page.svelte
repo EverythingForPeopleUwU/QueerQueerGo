@@ -1,0 +1,43 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script lang="ts">
+  import DraftFields from '#lib/components/publication/DraftFields.svelte';
+  import DraftPreview from '#lib/components/publication/DraftPreview.svelte';
+  import { revisionLabels, visibilityLabels } from '#lib/publication.ts';
+  import type { PageProps } from './$types';
+  let { data, form }: PageProps = $props();
+  const revision = $derived(data.profile.revision);
+</script>
+
+<svelte:head><title>{revision.fields.name} · Карточка автор_ки</title></svelte:head>
+<a class="text-link" href="/demo/author">← К карточкам</a>
+<h1>{revision.fields.name}</h1>
+<p>Версия {revision.number} · {revisionLabels[revision.state]} · {visibilityLabels[data.profile.visibility]}</p>
+{#if revision.reason}<p>Решение редакции: {revision.reason}</p>{/if}
+{#if form?.error}<p role="alert">{form.error}</p>{/if}
+{#if data.profile.visibility === 'published'}
+  <a class="text-link" href={'/creators/' + encodeURIComponent(data.profile.slug)}>Посмотреть публичную карточку</a>
+  <form method="POST" action="?/hide"><button class="button" type="submit">Скрыть профиль</button></form>
+{/if}
+
+<section class="demo-block" aria-labelledby="preview-heading">
+  <h2 id="preview-heading">Предпросмотр версии {revision.number}</h2>
+  <DraftPreview fields={revision.fields} />
+  {#if revision.state === 'draft'}
+    <form class="demo-form" method="POST" action="?/submit">
+      <input type="hidden" name="version" value={revision.number} />
+      <label class="demo-consent"><input name="consent" type="checkbox" required /> Согласна опубликовать данные именно этой версии после одобрения редакцией.</label>
+      <button class="button primary" type="submit">Отправить на проверку</button>
+    </form>
+  {/if}
+</section>
+
+{#if revision.state !== 'submitted'}
+  <section class="demo-block" aria-labelledby="edit-heading">
+    <h2 id="edit-heading">Изменить карточку</h2>
+    <form class="demo-form" method="POST" action="?/save">
+      <input type="hidden" name="version" value={revision.number} />
+      <DraftFields fields={form?.fields ?? revision.fields} />
+      <button class="button" type="submit">Сохранить новую версию</button>
+    </form>
+  </section>
+{/if}

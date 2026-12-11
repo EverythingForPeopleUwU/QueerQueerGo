@@ -69,8 +69,130 @@ paths:
           $ref: '#/components/responses/Error'
         '503':
           $ref: '#/components/responses/Error'
+  /api/v1/demo/publication/profiles:
+    get:
+      operationId: listLocalPublicationProfiles
+      description: Local test route. Authors see their profiles and editors see the submitted queue.
+      security: [{ LocalPublicationToken: [] }]
+      responses:
+        '200':
+          description: Profiles visible to the test role.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PublicationProfile' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createLocalDraft
+      description: Create a draft as the local test author.
+      security: [{ LocalPublicationToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, fields]
+              properties:
+                slug: { type: string, maxLength: 64, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+                fields: { $ref: '#/components/schemas/PublicationFields' }
+      responses:
+        '201': { $ref: '#/components/responses/PublicationProfile' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/demo/publication/profiles/{slug}:
+    parameters: [{ $ref: '#/components/parameters/PublicationSlug' }]
+    get:
+      operationId: getLocalDraft
+      description: Read the latest revision as its local test author.
+      security: [{ LocalPublicationToken: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/PublicationProfile' }
+        default: { $ref: '#/components/responses/Error' }
+    put:
+      operationId: saveLocalDraftRevision
+      description: Create a new draft revision based on the expected version.
+      security: [{ LocalPublicationToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, fields]
+              properties:
+                version: { type: integer, minimum: 1 }
+                fields: { $ref: '#/components/schemas/PublicationFields' }
+      responses:
+        '200': { $ref: '#/components/responses/PublicationProfile' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/demo/publication/profiles/{slug}/submit:
+    parameters: [{ $ref: '#/components/parameters/PublicationSlug' }]
+    post:
+      operationId: submitLocalDraft
+      description: Submit the selected revision with the author's consent.
+      security: [{ LocalPublicationToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, consent]
+              properties:
+                version: { type: integer, minimum: 1 }
+                consent: { type: boolean, const: true }
+      responses:
+        '200': { $ref: '#/components/responses/PublicationProfile' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/demo/publication/profiles/{slug}/decision:
+    parameters: [{ $ref: '#/components/parameters/PublicationSlug' }]
+    post:
+      operationId: decideLocalApplication
+      description: Decide on the submitted version as the local test editor.
+      security: [{ LocalPublicationToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, decision]
+              properties:
+                version: { type: integer, minimum: 1 }
+                decision: { type: string, enum: [approved, changes_requested, rejected] }
+                reason: { type: string, maxLength: 500, description: Required for changes requested and rejection. }
+      responses:
+        '200': { $ref: '#/components/responses/PublicationProfile' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/demo/publication/profiles/{slug}/hide:
+    parameters: [{ $ref: '#/components/parameters/PublicationSlug' }]
+    post:
+      operationId: hideLocalProfile
+      description: Hide a published profile as its local test author.
+      security: [{ LocalPublicationToken: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/PublicationProfile' }
+        default: { $ref: '#/components/responses/Error' }
 components:
+  securitySchemes:
+    LocalPublicationToken:
+      type: http
+      scheme: bearer
+      description: Opt-in token for a local test role, accepted on loopback only.
+  parameters:
+    PublicationSlug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string }
   responses:
+    PublicationProfile:
+      description: The latest revision and current visibility.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicationProfile'
     Error:
       description: An unsuccessful request.
       content:
@@ -81,6 +203,35 @@ components:
             properties:
               error: { type: string }
   schemas:
+    PublicationFields:
+      type: object
+      required: [name, description, languages, topics, cover]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string, minLength: 1, maxLength: 240 }
+        about: { type: string, maxLength: 3000 }
+        languages: { type: array, minItems: 1, maxItems: 12, items: { type: string, maxLength: 60 } }
+        topics: { type: array, minItems: 1, maxItems: 12, items: { type: string, maxLength: 60 } }
+        platforms: { type: array, maxItems: 12, items: { type: string, maxLength: 60 } }
+        cover: { $ref: '#/components/schemas/Creator/properties/cover' }
+    PublicationProfile:
+      type: object
+      required: [slug, visibility, revision]
+      properties:
+        slug: { type: string }
+        visibility: { type: string, enum: [unpublished, published, hidden] }
+        publishedRevision: { type: integer }
+        revision:
+          type: object
+          required: [number, state, fields]
+          properties:
+            number: { type: integer, minimum: 1 }
+            state: { type: string, enum: [draft, submitted, approved, changes_requested, rejected, withdrawn] }
+            fields: { $ref: '#/components/schemas/PublicationFields' }
+            consentAt: { type: string, format: date-time }
+            decidedAt: { type: string, format: date-time }
+            decidedBy: { type: string }
+            reason: { type: string }
     Creator:
       type: object
       required: [slug, name, description, languages, topics, platforms, cover]

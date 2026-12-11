@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type { Creator } from './catalog.ts';
+
+export const covers = {
+  culture: 'Культура', games: 'Игры', science: 'Наука', audio: 'Аудио', cinema: 'Кино', travel: 'Путешествия'
+} satisfies Record<Creator['cover'], string>;
+
+export interface PublicationFields {
+  name: string;
+  description: string;
+  about: string;
+  languages: string[];
+  topics: string[];
+  platforms: string[];
+  cover: Creator['cover'];
+}
+
+export const revisionLabels = {
+  draft: 'Черновик', submitted: 'На проверке', approved: 'Одобрена', changes_requested: 'На правке',
+  rejected: 'Отклонена', withdrawn: 'Отозвана'
+} as const;
+
+export const visibilityLabels = {
+  unpublished: 'Ожидает публикации', published: 'Опубликован', hidden: 'Скрыт'
+} as const;
+
+export interface PublicationProfile {
+  slug: string;
+  visibility: keyof typeof visibilityLabels;
+  publishedRevision?: number;
+  revision: {
+    number: number;
+    state: keyof typeof revisionLabels;
+    fields: PublicationFields;
+    consentAt?: string;
+    decidedAt?: string;
+    decidedBy?: string;
+    reason?: string;
+  };
+}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/httpapi"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/postgres"
+	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/publication"
 )
 
 func main() {
@@ -33,13 +34,18 @@ func run(ctx context.Context) error {
 		return err
 	}
 	defer pool.Close()
+	mux := httpapi.New(postgres.NewCatalog(pool))
+	if err := httpapi.RegisterLocalPublication(mux, publication.NewService(postgres.NewPublication(pool)),
+		os.Getenv("QQG_DEMO_AUTHOR_TOKEN"), os.Getenv("QQG_DEMO_EDITOR_TOKEN")); err != nil {
+		return err
+	}
 	addr := os.Getenv("QQG_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.New(postgres.NewCatalog(pool)),
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

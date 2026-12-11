@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package publication
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+type Role string
+
+const (
+	Author Role = "author"
+	Editor Role = "editor"
+
+	Draft            = "draft"
+	Submitted        = "submitted"
+	Approved         = "approved"
+	ChangesRequested = "changes_requested"
+	Rejected         = "rejected"
+	Withdrawn        = "withdrawn"
+
+	Unpublished = "unpublished"
+	Published   = "published"
+	Hidden      = "hidden"
+)
+
+var (
+	ErrForbidden = errors.New("publication_forbidden")
+	ErrNotFound  = errors.New("publication_not_found")
+	ErrConflict  = errors.New("publication_conflict")
+	ErrInvalid   = errors.New("publication_invalid")
+	ErrConsent   = errors.New("publication_consent_required")
+	slugPattern  = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+)
+
+type Actor struct {
+	ID   string
+	Role Role
+}
+
+// Fields is the exact snapshot the author reviews and the editor can publish.
+type Fields struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	About       string   `json:"about"`
+	Languages   []string `json:"languages"`
+	Topics      []string `json:"topics"`
+	Platforms   []string `json:"platforms"`
+	Cover       string   `json:"cover"`
+}
+
+type Revision struct {
+	Number    int        `json:"number"`
+	State     string     `json:"state"`
+	Fields    Fields     `json:"fields"`
+	ConsentAt *time.Time `json:"consentAt,omitempty"`
+	DecidedAt *time.Time `json:"decidedAt,omitempty"`
+	DecidedBy string     `json:"decidedBy,omitempty"`
+	Reason    string     `json:"reason,omitempty"`
+}
+
+type Profile struct {
+	Slug              string   `json:"slug"`
+	OwnerID           string   `json:"-"`
+	Visibility        string   `json:"visibility"`
+	PublishedRevision *int     `json:"publishedRevision,omitempty"`
+	Revision          Revision `json:"revision"`
+}
+
+type Store interface {
+	Create(context.Context, Profile) (Profile, error)
+	ListOwned(context.Context, string) ([]Profile, error)
+	ListSubmitted(context.Context) ([]Profile, error)
+	Find(context.Context, string) (Profile, error)
+	Update(context.Context, string, func(*Profile) error) (Profile, error)
+}
+
+type Service struct{ store Store }
+
+func NewService(store Store) *Service { return &Service{store: store} }
+
+func (s *Service) List(ctx context.Context, actor Actor) ([]Profile, error) {
+	switch {
+	case actor.Role == Author && actor.ID != "":
+		return s.store.ListOwned(ctx, actor.ID)
+	case actor.Role == Editor && actor.ID != "":
+		return s.store.ListSubmitted(ctx)
+	default:
+		return nil, ErrForbidden
+	}
+}
+
+func (s *Service) Get(ctx context.Context, actor Actor, slug string) (Profile, error) {
+	if actor.Role != Author || actor.ID == "" {
+		return Profile{}, ErrForbidden
+	}
+	profile, err := s.store.Find(ctx, slug)
+	if err != nil {
+		return Profile{}, err
+	}
+	if profile.OwnerID != actor.ID {
+		return Profile{}, ErrNotFound
+	}
+	return profile, nil
+}
+
+func (s *Service) Create(ctx context.Context, actor Actor, slug string, fields Fields) (Profile, error) {
+	if actor.Role != Author || actor.ID == "" {
+		return Profile{}, ErrForbidden
+	}
+	if len(slug) > 64 || !slugPattern.MatchString(slug) || !fields.clean() {
+		return Profile{}, ErrInvalid
+	}
+	return s.store.Create(ctx, Profile{
+		Slug: slug, OwnerID: actor.ID, Visibility: Unpublished,
+		Revision: Revision{Number: 1, State: Draft, Fields: fields},
+	})
+}
+
+func (s *Service) Edit(ctx context.Context, actor Actor, slug string, version int, fields Fields) (Profile, error) {
+	if !fields.clean() {
+		return Profile{}, ErrInvalid
+	}
+	return s.authorUpdate(ctx, actor, slug, func(p *Profile) error {
+		if p.Revision.Number != version || p.Revision.State == Submitted {
+			return ErrConflict
+		}
+		p.Revision = Revision{Number: version + 1, State: Draft, Fields: fields}
+		return nil
+	})
+}
+
+func (s *Service) Submit(ctx context.Context, actor Actor, slug string, version int, consent bool) (Profile, error) {
+	return s.authorUpdate(ctx, actor, slug, func(p *Profile) error {
+		if p.Revision.Number != version {
+			return ErrConflict
+		}
+		if p.Revision.State == Submitted && consent {
+			return nil
+		}
+		if p.Revision.State != Draft {
+			return ErrConflict
+		}
+		if !consent {
+			return ErrConsent
+		}
+		now := time.Now().UTC()
+		p.Revision.State, p.Revision.ConsentAt = Submitted, &now
+		return nil
+	})
+}
+
+func (s *Service) Decide(ctx context.Context, actor Actor, slug string, version int, decision, reason string) (Profile, error) {
+	if actor.Role != Editor || actor.ID == "" {
+		return Profile{}, ErrForbidden
+	}
+	reason = strings.TrimSpace(reason)
+	if !slices.Contains([]string{Approved, ChangesRequested, Rejected}, decision) ||
+		!valid(reason, 500) || (decision != Approved && reason == "") {
+		return Profile{}, ErrInvalid
+	}
+	return s.store.Update(ctx, slug, func(p *Profile) error {
+		if p.Revision.Number != version || p.Revision.State != Submitted || p.Revision.ConsentAt == nil {
+			return ErrConflict
+		}
+		now := time.Now().UTC()
+		p.Revision.State, p.Revision.DecidedAt, p.Revision.DecidedBy, p.Revision.Reason = decision, &now, actor.ID, reason
+		if decision == Approved {
+			p.Visibility = Published
+			p.PublishedRevision = &version
+		}
+		return nil
+	})
+}
+
+func (s *Service) Hide(ctx context.Context, actor Actor, slug string) (Profile, error) {
+	return s.authorUpdate(ctx, actor, slug, func(p *Profile) error {
+		if p.Visibility == Hidden {
+			return nil
+		}
+		if p.Visibility != Published {
+			return ErrConflict
+		}
+		p.Visibility = Hidden
+		if p.Revision.State == Submitted {
+			p.Revision.State = Withdrawn
+		}
+		return nil
+	})
+}
+
+func (s *Service) authorUpdate(ctx context.Context, actor Actor, slug string, update func(*Profile) error) (Profile, error) {
+	if actor.Role != Author || actor.ID == "" {
+		return Profile{}, ErrForbidden
+	}
+	return s.store.Update(ctx, slug, func(profile *Profile) error {
+		if profile.OwnerID != actor.ID {
+			return ErrNotFound
+		}
+		return update(profile)
+	})
+}
+
+func (fields *Fields) clean() bool {
+	fields.Name = strings.TrimSpace(fields.Name)
+	fields.Description = strings.TrimSpace(fields.Description)
+	fields.About = strings.TrimSpace(fields.About)
+	if fields.Name == "" || fields.Description == "" || !valid(fields.Name, 100) ||
+		!valid(fields.Description, 240) || !valid(fields.About, 3000) ||
+		!slices.Contains([]string{"culture", "games", "science", "audio", "cinema", "travel"}, fields.Cover) {
+		return false
+	}
+	for _, values := range []*[]string{&fields.Languages, &fields.Topics, &fields.Platforms} {
+		if len(*values) > 12 {
+			return false
+		}
+		clean := make([]string, 0, len(*values))
+		for _, value := range *values {
+			value = strings.TrimSpace(value)
+			if !valid(value, 60) {
+				return false
+			}
+			if value != "" && !slices.Contains(clean, value) {
+				clean = append(clean, value)
+			}
+		}
+		*values = clean
+	}
+	return len(fields.Languages) > 0 && len(fields.Topics) > 0
+}
+
+func valid(text string, maximum int) bool {
+	return utf8.ValidString(text) && !strings.ContainsRune(text, 0) && utf8.RuneCountInString(text) <= maximum
+}
