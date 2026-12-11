@@ -42,7 +42,8 @@ func (s *Catalog) List(ctx context.Context, filter catalog.Filter) (catalog.Resu
 			SELECT `+creatorColumns+`
 			FROM catalog_creators c
 			LEFT JOIN catalog_featured_works w ON w.creator_slug = c.slug
-			WHERE ($2 = '' OR EXISTS (SELECT FROM unnest(c.languages) AS value WHERE catalog_fold(value) = catalog_fold($2)))
+			WHERE c.visibility = 'published'
+			  AND ($2 = '' OR EXISTS (SELECT FROM unnest(c.languages) AS value WHERE catalog_fold(value) = catalog_fold($2)))
 			  AND ($3 = '' OR EXISTS (SELECT FROM unnest(c.topics) AS value WHERE catalog_fold(value) = catalog_fold($3)))
 			  AND ($4 = '' OR EXISTS (SELECT FROM unnest(c.platforms) AS value WHERE catalog_fold(value) = catalog_fold($4)))
 			  AND NOT EXISTS (
@@ -59,9 +60,9 @@ func (s *Catalog) List(ctx context.Context, filter catalog.Filter) (catalog.Resu
 		}
 		return tx.QueryRow(ctx, `
 			SELECT
-			    ARRAY(SELECT DISTINCT item COLLATE "C" FROM catalog_creators c, unnest(c.languages) AS item ORDER BY 1),
-			    ARRAY(SELECT DISTINCT item COLLATE "C" FROM catalog_creators c, unnest(c.topics) AS item ORDER BY 1),
-			    ARRAY(SELECT DISTINCT item COLLATE "C" FROM catalog_creators c, unnest(c.platforms) AS item ORDER BY 1),
+			    ARRAY(SELECT DISTINCT item COLLATE "C" FROM catalog_creators c, unnest(c.languages) AS item WHERE c.visibility = 'published' ORDER BY 1),
+			    ARRAY(SELECT DISTINCT item COLLATE "C" FROM catalog_creators c, unnest(c.topics) AS item WHERE c.visibility = 'published' ORDER BY 1),
+			    ARRAY(SELECT DISTINCT item COLLATE "C" FROM catalog_creators c, unnest(c.platforms) AS item WHERE c.visibility = 'published' ORDER BY 1),
 			    COALESCE((SELECT title FROM catalog_collections WHERE slug = $1), '')`, featuredSlug).
 			Scan(&result.Facets.Languages, &result.Facets.Topics, &result.Facets.Platforms, &result.CollectionTitle)
 	})
@@ -81,7 +82,7 @@ func (s *Catalog) Find(ctx context.Context, slug string) (catalog.Profile, bool,
 		       COALESCE(w.title, ''), COALESCE(w.format, ''), COALESCE(w.summary, ''), COALESCE(w.cover, ''), w.paragraphs
 		FROM catalog_creators c
 		LEFT JOIN catalog_featured_works w ON w.creator_slug = c.slug
-		WHERE c.slug = $1`, slug).Scan(fields...)
+		WHERE c.slug = $1 AND c.visibility = 'published'`, slug).Scan(fields...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return catalog.Profile{}, false, nil
 	}
@@ -106,7 +107,7 @@ func (s *Catalog) FeaturedCollection(ctx context.Context) (catalog.Collection, b
 			FROM catalog_collection_members m
 			JOIN catalog_creators c ON c.slug = m.creator_slug
 			LEFT JOIN catalog_featured_works w ON w.creator_slug = c.slug
-			WHERE m.collection_slug = $1
+			WHERE m.collection_slug = $1 AND c.visibility = 'published'
 			ORDER BY m.position`, featuredSlug)
 		if err != nil {
 			return err
