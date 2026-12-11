@@ -1,11 +1,17 @@
-<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Copyright (c) 2026 Arina, for original material owned by Arina.
+Made by Arina with love <3
+Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
+-->
+
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
   import { collectionPath } from '#lib/catalog.ts';
   import type { LayoutProps } from './$types';
 
-  let { children }: LayoutProps = $props();
+  let { children, data }: LayoutProps = $props();
 </script>
 
 <a class="skip" href="#main">К содержимому</a>
@@ -22,5 +28,9 @@
   {@render children()}
 </main>
 <footer class="wrap site-footer">
-  <p>QueerQueerGo · Демонстрационные профили и работы</p>
+  <p lang="en">{'Made by Arina with love <3'}</p>
+  <nav class="footer-links" aria-label="Лицензия и исходный код">
+    <a href={data.source.url}>{data.source.corresponding ? 'Исходный код этой версии' : 'Репозиторий проекта'}</a>
+    <a href="/legal">Лицензия и авторство</a>
+  </nav>
 </footer>

@@ -1,16 +1,18 @@
 # QueerQueerGo
 
-QueerQueerGo помогает находить квир-автор_ок по интересам, языку контента и площадке. SvelteKit-каталог получает данные из Go API, а Go читает их из PostgreSQL.
+QueerQueerGo helps people discover queer creators by interest, content language, and platform. The SvelteKit catalog reads from a Go API backed by PostgreSQL.
 
-## Запуск
+**License:** GNU AGPL-3.0-or-later with a Section 7(b) attribution term for applicable material. See [License and attribution](#license-and-attribution).
 
-Понадобятся Go 1.26+, Node.js 22.17+ и PostgreSQL 17+. Локальную PostgreSQL можно запустить из корня проекта через Docker Compose.
+## Getting started
+
+You need Go 1.26+, Node.js 22.17+, and PostgreSQL 17+. To start a local PostgreSQL instance with Docker Compose, run this from the repository root:
 
 ```sh
 docker compose up -d --wait postgres
 ```
 
-В терминале для API задай строку подключения. Ниже пример для базы из `compose.yml`.
+Set the database connection string in your API terminal. This example uses the database configured in `compose.yml`.
 
 ```powershell
 $env:QQG_DATABASE_URL = 'postgresql://qqg:qqg-local@127.0.0.1:55432/queerqueergo?sslmode=disable'
@@ -20,7 +22,7 @@ $env:QQG_DATABASE_URL = 'postgresql://qqg:qqg-local@127.0.0.1:55432/queerqueergo
 export QQG_DATABASE_URL='postgresql://qqg:qqg-local@127.0.0.1:55432/queerqueergo?sslmode=disable'
 ```
 
-Из того же терминала примени миграции, добавь вымышленные профили для локального запуска и запусти API.
+In the same terminal, apply the migrations, load fictional profiles for local use, and start the API.
 
 ```sh
 cd backend
@@ -28,9 +30,9 @@ go run ./cmd/setup -demo
 go run ./cmd/api
 ```
 
-`go run ./cmd/setup` без `-demo` применяет только миграции. Повторный запуск с `-demo` сохраняет уже установленные данные. Compose хранит базу в именованном томе, который сохраняется при обычной остановке контейнера.
+Without `-demo`, `go run ./cmd/setup` only applies migrations. Running with `-demo` again preserves existing data. Compose stores the database in a named volume that persists when the container stops normally.
 
-Второй терминал — для фронтенда.
+Start the frontend in a second terminal:
 
 ```sh
 cd web
@@ -38,46 +40,58 @@ npm ci
 npm run dev
 ```
 
-Открой http://localhost:5173. Бэкенд по умолчанию слушает 127.0.0.1:8080. Если нужно поменять адрес, задай `QQG_ADDR` для Go и `QQG_API_URL` для фронтенда. Образец переменных находится в `web/.env.example`.
+Open http://localhost:5173. The API listens on `127.0.0.1:8080` by default. Use `QQG_ADDR` for the Go listener and `QQG_API_URL` for the frontend API origin. See [the example environment file](web/.env.example).
 
-## Что уже работает
+## What works
 
-- Go отдаёт каталог с поиском, фильтрами, редакционной подборкой и профилями. Описание HTTP-контракта находится в [api/openapi.yaml](api/openapi.yaml).
-- SvelteKit рендерит редакционный каталог на сервере. Есть режимы «Карточки» и «Список», короткое знакомство и переход в профиль. Возврат сохраняет параметры поиска или открывает исходную подборку.
-- Чтобы проверить весь путь, открой подборку «Квир-истории на разных языках», профиль Лолы и фрагмент «Письмо на двух языках». Команда `setup -demo` берёт исходные данные из [creators.json](backend/internal/demodata/creators.json) и [collection.json](backend/internal/demodata/collection.json).
+- The Go API serves a catalog with search, filters, an editorial collection, and profiles. See the [HTTP contract](api/openapi.yaml).
+- SvelteKit server-renders the editorial catalog. Visitors can switch between Cards and List, open a preview, and view the full profile. Returning restores the search parameters or opens the originating collection.
+- For an end-to-end example, open “Queer Stories in Different Languages” (`Квир-истории на разных языках`), Lola's profile, and the excerpt “A Letter in Two Languages” (`Письмо на двух языках`). The local seed command reads [creators.json](backend/internal/demodata/creators.json) and [collection.json](backend/internal/demodata/collection.json).
 
-## Локальная проверка публикации
+## Local publication walkthrough
 
-Для проверки используй вымышленные данные и локальную базу. В этом режиме две отдельные страницы изображают роли автор_ки и редакции. Страницы и их API доступны через loopback при настроенных тестовых токенах.
+Use fictional data and a local database. Two separate pages simulate the creator and editor roles. Their pages and API require configured test tokens and a loopback connection.
 
-Задай `QQG_DEMO_AUTHOR_TOKEN` и `QQG_DEMO_EDITOR_TOKEN` одинаковыми парами значений в окружении Go API и SvelteKit. Каждой роли нужен свой случайный токен длиной от 32 символов. Например, в PowerShell:
+Set `QQG_DEMO_AUTHOR_TOKEN` and `QQG_DEMO_EDITOR_TOKEN` to the same pair of values in the Go and SvelteKit environments. Each role needs a distinct random token of at least 32 characters. In PowerShell:
 
 ```powershell
 $env:QQG_DEMO_AUTHOR_TOKEN = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 $env:QQG_DEMO_EDITOR_TOKEN = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 ```
 
-Примени последнюю миграцию командой `go run ./cmd/setup` в `backend` и перезапусти сервисы с этими переменными. При локальном запуске API по умолчанию фронтенд обращается к `127.0.0.1:8080`.
+Run `go run ./cmd/setup` in `backend` to apply the latest migration, then restart both services with these variables.
 
-1. Открой `http://localhost:5173/demo/author`, создай карточку, просмотри сохранённую версию и отправь её на проверку с согласием на публикацию.
-2. Перейди в `http://localhost:5173/demo/editor`. Одобри заявку или верни её на правку с причиной. После одобрения проверь карточку по `/creators/<адрес-профиля>` и в каталоге.
-3. Вернись в раздел автор_ки и скрой карточку. Проверь каталог и прямой адрес профиля.
+1. Open http://localhost:5173/demo/author. Create a profile, preview the saved revision, and submit it with consent for publication.
+2. Open http://localhost:5173/demo/editor. Approve the submission or return it for changes with a reason. After approval, check `/creators/<profile-slug>` and the catalog.
+3. Return to the creator page and hide the profile. Check the catalog and the direct profile URL.
 
-Для обычного запуска оставь обе переменные деморежима пустыми. Формат входа и проверку площадок для реальных автор_ок согласуем отдельно.
+Leave both demo variables unset for ordinary operation. Sign-in and channel verification for real creators are separate decisions for the project.
 
-## Проверки
+## Checks
 
-Для интеграционных тестов задай `QQG_TEST_DATABASE_URL` с подключением к локальной или тестовой базе. Тесты создают и удаляют собственные схемы. GitHub Actions запускает отдельную PostgreSQL.
+Set `QQG_TEST_DATABASE_URL` to a local or test database for the integration tests. The tests create and remove their own schemas. GitHub Actions supplies a separate PostgreSQL service.
 
 ```sh
 (cd backend && go vet ./... && go test -race ./...)
 (cd web && npm ci && npm run check && npm run build)
 ```
 
-Открывай новую ветку и PR для каждого изменения. Для функций используй `feat/codex/...`, для исправлений — `bug/codex/...`.
+Use a branch and pull request for each change. Use `feat/codex/...` for features and `bug/codex/...` for fixes.
 
-## Лицензия и медиа
+## License and attribution
 
-Код QueerQueerGo распространяется под GNU Affero General Public License версии 3 или любой последующей версии. SPDX — `AGPL-3.0-or-later`. Полный текст находится в [LICENSE](LICENSE).
+QueerQueerGo is licensed under the GNU Affero General Public License, version 3 or any later version (`AGPL-3.0-or-later`). [LICENSE](LICENSE) contains the unmodified GNU AGPL-3.0 text. A Section 7(b) attribution term applies to the original material identified in [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md). The required attribution for that material is **`Made by Arina with love <3`**. See [AUTHORS.md](AUTHORS.md) for project credits.
 
-Обложки в демо сгенерированы для прототипа. Профили и работа вымышлены. Для шрифтов действуют отдельные лицензии SIL Open Font License. [Nunito](web/static/fonts/OFL.txt) · [Lora](web/static/fonts/Lora-OFL.txt)
+The AGPL permissions and copyleft obligations continue to apply, including commercial use, modification, forks, redistribution, and self-hosting. Donations, paid services, and subscriptions remain permitted under the license.
+
+### Corresponding Source for network deployments
+
+For a public deployment, set `QQG_PUBLIC_DEPLOYMENT=1` and `QQG_SOURCE_URL` in both service environments. Set `QQG_SOURCE_URL` to a public HTTP(S) URL offering the complete Corresponding Source for the version actually running, at no charge. A commit-pinned repository link or a versioned source archive can serve this purpose if it includes the covered frontend, backend, and all required build and installation material. Update this URL as part of each deployment. For forks or local modifications, point it to your version's source.
+
+The frontend shows the configured URL in its footer and legal notice. The API also advertises it in an HTTP `Link` header. The public-deployment setting checks that the URL is configured and valid in form. Operators are responsible for checking that the URL is accessible without a fee and matches the deployed version. Local development shows the project repository when no release source URL is set.
+
+### Third-party material
+
+The demo profiles and work are fictional. The demo cover art was generated for the prototype. Font files retain their SIL Open Font License notices. [Nunito](web/static/fonts/OFL.txt) · [Lora](web/static/fonts/Lora-OFL.txt)
+
+Go and npm dependencies retain their respective upstream licenses. Project notices do not replace third-party notices. Review the licenses and include any notices required by the dependencies when distributing a packaged build.
