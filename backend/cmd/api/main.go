@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Arina, for original material owned by Arina.
+// Made by Arina with love <3
+// Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 package main
 
@@ -7,8 +10,10 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -39,13 +44,17 @@ func run(ctx context.Context) error {
 		os.Getenv("QQG_DEMO_AUTHOR_TOKEN"), os.Getenv("QQG_DEMO_EDITOR_TOKEN")); err != nil {
 		return err
 	}
+	handler, err := withSourceOffer(mux, os.Getenv("QQG_SOURCE_URL"), os.Getenv("QQG_PUBLIC_DEPLOYMENT") == "1")
+	if err != nil {
+		return err
+	}
 	addr := os.Getenv("QQG_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -67,4 +76,23 @@ func run(ctx context.Context) error {
 		defer cancel()
 		return server.Shutdown(shutdown)
 	}
+}
+
+func withSourceOffer(next http.Handler, rawURL string, public bool) (http.Handler, error) {
+	rawURL = strings.TrimSpace(rawURL)
+	if rawURL == "" {
+		if public {
+			return nil, errors.New("set QQG_SOURCE_URL for a public deployment")
+		}
+		return next, nil
+	}
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Hostname() == "" || parsed.User != nil ||
+		(parsed.Scheme != "http" && parsed.Scheme != "https") || strings.ContainsAny(rawURL, "<> \t\r\n") {
+		return nil, errors.New("QQG_SOURCE_URL must be a public HTTP(S) URL without credentials")
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Link", "<"+parsed.String()+">; rel=\"alternate\"; title=\"Corresponding Source\"")
+		next.ServeHTTP(w, r)
+	}), nil
 }
