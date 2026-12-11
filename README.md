@@ -1,10 +1,18 @@
 # QueerQueerGo
 
-QueerQueerGo helps people discover queer creators by interest, content language, and platform. The SvelteKit catalog reads from a Go API backed by PostgreSQL.
+QueerQueerGo is an open-source catalog for discovering queer creators by topic, content language, and platform. Finding their work often means searching across different feeds, languages, and platforms. We're building a single place to explore it and help creators who are still building an audience get discovered, even when social media feeds rarely surface their work.
 
 **License:** GNU AGPL-3.0-or-later with a Section 7(b) attribution term for applicable material. See [License and attribution](#license-and-attribution).
 
+## Participation and privacy
+
+Joining the catalog is voluntary. Anyone can suggest a creator, and the editorial team can prepare a private draft or send an invitation. A public profile appears only after the creator reviews the exact version and explicitly agrees to publish it. Creators choose the name, description, and public links that represent them. They can update their information and withdraw their consent to appear in the catalog.
+
+Private contact details and account-verification materials stay out of public profiles. We use those details for outreach and those materials for verification. A creator's public presence on another platform does not grant permission to list them in this catalog.
+
 ## Getting started
+
+The SvelteKit catalog reads from a Go API backed by PostgreSQL.
 
 You need Go 1.26+, Node.js 22.17+, and PostgreSQL 17+. To start a local PostgreSQL instance with Docker Compose, run this from the repository root:
 
