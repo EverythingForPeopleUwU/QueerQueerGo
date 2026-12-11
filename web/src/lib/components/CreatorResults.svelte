@@ -8,12 +8,40 @@
   let selected = $state<Creator>();
   let dialog: HTMLDialogElement;
   let opener: HTMLButtonElement | null = null;
+  let backdropPointer: number | null = null;
 
   async function openPreview(creator: Creator, button: HTMLButtonElement) {
     selected = creator;
     opener = button;
     await tick();
     dialog.showModal();
+  }
+
+  function isBackdrop(event: PointerEvent): boolean {
+    if (event.target !== dialog) return false;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+  }
+
+  function startBackdropPress(event: PointerEvent) {
+    if (!event.isPrimary) return;
+    backdropPointer = event.button === 0 && isBackdrop(event) ? event.pointerId : null;
+  }
+
+  function finishBackdropPress(event: PointerEvent) {
+    if (event.pointerId !== backdropPointer) return;
+    backdropPointer = null;
+    if (isBackdrop(event)) dialog.close();
+  }
+
+  function cancelBackdropPress(event: PointerEvent) {
+    if (event.pointerId === backdropPointer) backdropPointer = null;
+  }
+
+  function restoreFocus() {
+    backdropPointer = null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    opener = null;
   }
 </script>
 
@@ -37,7 +65,15 @@
   {/each}
 </ul>
 
-<dialog class="preview" bind:this={dialog} aria-labelledby="preview-title" onclose={() => opener?.focus()}>
+<dialog
+  class="preview"
+  bind:this={dialog}
+  aria-labelledby="preview-title"
+  onpointerdown={startBackdropPress}
+  onpointerup={finishBackdropPress}
+  onpointercancel={cancelBackdropPress}
+  onclose={restoreFocus}
+>
   <div class="preview-head">
     <p class="eyebrow">Быстрое знакомство</p>
     <form method="dialog"><button class="button preview-close" type="submit">Закрыть</button></form>
