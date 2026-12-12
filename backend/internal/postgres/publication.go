@@ -37,20 +37,24 @@ const latestPublication = `
 
 func (s *Publication) Create(ctx context.Context, p publication.Profile) (publication.Profile, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		f := p.Revision.Fields
-		result, err := tx.Exec(ctx, `
-			INSERT INTO catalog_creators (slug, owner_id, visibility, name, description, about, languages, topics, platforms, cover)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (slug) DO NOTHING`,
-			p.Slug, p.OwnerID, p.Visibility, f.Name, f.Description, f.About, f.Languages, f.Topics, f.Platforms, f.Cover)
-		if err != nil {
-			return err
-		}
-		if result.RowsAffected() == 0 {
-			return publication.ErrConflict
-		}
-		return saveRevision(ctx, tx, p)
+		return insertPublication(ctx, tx, p)
 	})
 	return p, err
+}
+
+func insertPublication(ctx context.Context, tx pgx.Tx, p publication.Profile) error {
+	f := p.Revision.Fields
+	result, err := tx.Exec(ctx, `
+		INSERT INTO catalog_creators (slug, owner_id, visibility, name, description, about, languages, topics, platforms, cover)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (slug) DO NOTHING`,
+		p.Slug, p.OwnerID, p.Visibility, f.Name, f.Description, f.About, f.Languages, f.Topics, f.Platforms, f.Cover)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return publication.ErrConflict
+	}
+	return saveRevision(ctx, tx, p)
 }
 
 func (s *Publication) ListOwned(ctx context.Context, owner string) ([]publication.Profile, error) {

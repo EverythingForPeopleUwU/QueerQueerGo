@@ -123,20 +123,29 @@ func (s *Service) Get(ctx context.Context, actor Actor, slug string) (Profile, e
 }
 
 func (s *Service) Create(ctx context.Context, actor Actor, slug string, fields Fields) (Profile, error) {
+	profile, err := NewDraft(actor, slug, fields)
+	if err != nil {
+		return Profile{}, err
+	}
+	return s.store.Create(ctx, profile)
+}
+
+// NewDraft validates the initial, private revision of a profile.
+func NewDraft(actor Actor, slug string, fields Fields) (Profile, error) {
 	if !actor.canOwnProfile() {
 		return Profile{}, ErrForbidden
 	}
-	if len(slug) > 64 || !slugPattern.MatchString(slug) || !fields.clean() {
+	if len(slug) > 64 || !slugPattern.MatchString(slug) || !fields.Normalize() {
 		return Profile{}, ErrInvalid
 	}
-	return s.store.Create(ctx, Profile{
+	return Profile{
 		Slug: slug, OwnerID: actor.ID, Visibility: Unpublished,
 		Revision: Revision{Number: 1, State: Draft, Fields: fields},
-	})
+	}, nil
 }
 
 func (s *Service) Edit(ctx context.Context, actor Actor, slug string, version int, fields Fields) (Profile, error) {
-	if !fields.clean() {
+	if !fields.Normalize() {
 		return Profile{}, ErrInvalid
 	}
 	return s.authorUpdate(ctx, actor, slug, func(p *Profile) error {
@@ -234,7 +243,8 @@ func (s *Service) authorUpdate(ctx context.Context, actor Actor, slug string, up
 	})
 }
 
-func (fields *Fields) clean() bool {
+// Normalize trims and validates fields shared by draft and invitation forms.
+func (fields *Fields) Normalize() bool {
 	fields.Name = strings.TrimSpace(fields.Name)
 	fields.Description = strings.TrimSpace(fields.Description)
 	fields.About = strings.TrimSpace(fields.About)

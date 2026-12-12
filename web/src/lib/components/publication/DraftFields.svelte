@@ -15,15 +15,15 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <label>О себе<textarea name="about" rows="4" maxlength="3000">{fields?.about ?? ''}</textarea></label>
 <div class="demo-fields">
   <label>Языки через запятую<input name="languages" value={fields?.languages.join(', ') ?? ''} required maxlength="740" /></label>
-  <label>Темы через запятую<input name="topics" value={fields?.topics.join(', ') ?? ''} required maxlength="740" /></label>
+  <label>Темы через запятую<input name="topics" value={fields?.topics?.join(', ') ?? ''} required maxlength="740" /></label>
   <label>{requireLink ? 'Площадка для проверки' : 'Площадки через запятую'}
-    <input name="platforms" value={fields?.platforms.join(', ') ?? ''} required={requireLink} maxlength={requireLink ? 60 : 740} />
+    <input name="platforms" value={fields?.platforms?.join(', ') ?? ''} required={requireLink} maxlength={requireLink ? 60 : 740} />
   </label>
   {#if requireLink}
     <label>Публичная ссылка на аккаунт<input name="link" type="url" value={fields?.link ?? ''} required maxlength="480" placeholder="https://" /></label>
   {/if}
-  <label>Демообложка
-    <select name="cover" value={fields?.cover ?? 'culture'}>
+  <label>{requireLink ? 'Обложка' : 'Демообложка'}
+    <select name="cover" value={fields?.cover || 'culture'}>
       {#each Object.entries(covers) as [value, label]}<option {value}>{label}</option>{/each}
     </select>
   </label>

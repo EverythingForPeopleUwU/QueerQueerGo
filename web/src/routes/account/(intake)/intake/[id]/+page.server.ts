@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Arina, for original material owned by Arina.
+// Made by Arina with love <3
+// Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
+
+import { fail, redirect } from '@sveltejs/kit';
+import { requireAccount } from '#lib/server/accounts.ts';
+import { intakeRequest, invitationLink, readIntake, type IntakeRecord, type Invitation } from '#lib/server/intake.ts';
+import { readFields } from '#lib/server/publication.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async (event) => {
+  await requireAccount(event, 'editor');
+  return { item: await readIntake<IntakeRecord>(event, 'queue/' + encodeURIComponent(event.params.id)) };
+};
+
+export const actions: Actions = {
+  invite: async (event) => {
+    const values = readFields(await event.request.formData());
+    const result = await intakeRequest<Invitation>(event, 'queue/' + encodeURIComponent(event.params.id) + '/invite', values);
+    if (!result.ok) return fail(result.status, { error: result.message, values });
+    return { invitation: invitationLink(result.value) };
+  },
+  close: async (event) => {
+    const result = await intakeRequest(event, 'queue/' + encodeURIComponent(event.params.id) + '/close', {});
+    if (!result.ok) return fail(result.status, { error: result.message });
+    redirect(303, '/account/intake');
+  }
+};

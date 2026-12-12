@@ -285,6 +285,116 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/PublicationProfile' }
         default: { $ref: '#/components/responses/Error' }
+  /api/v1/intake/suggestions:
+    post:
+      operationId: suggestCreator
+      description: Signed-in members submit a public profile to the private queue. An active duplicate gets the same receipt.
+      security: [{ PublicationSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatorSuggestion' }
+      responses:
+        '200': { $ref: '#/components/responses/IntakeReceipt' }
+        '429': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/intake/queue:
+    get:
+      operationId: listCreatorIntake
+      description: Editor-only queue, with active entries first and 30 entries per page.
+      security: [{ PublicationSession: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+      responses:
+        '200':
+          description: Records visible to editors.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/IntakeRecord' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/intake/queue/{id}:
+    parameters: [{ $ref: '#/components/parameters/IntakeID' }]
+    get:
+      operationId: getCreatorIntake
+      security: [{ PublicationSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/IntakeRecord' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/intake/queue/{id}/invite:
+    parameters: [{ $ref: '#/components/parameters/IntakeID' }]
+    post:
+      operationId: inviteFromCreatorIntake
+      description: An editor issues or replaces the invitation for an open record.
+      security: [{ PublicationSession: [] }]
+      requestBody: { $ref: '#/components/requestBodies/InvitationFields' }
+      responses:
+        '200': { $ref: '#/components/responses/InvitationCreated' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/intake/queue/{id}/close:
+    parameters: [{ $ref: '#/components/parameters/IntakeID' }]
+    post:
+      operationId: closeCreatorIntake
+      description: An editor closes an open record and invalidates any outstanding link.
+      security: [{ PublicationSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/IntakeReceipt' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/intake/invitations:
+    post:
+      operationId: createCreatorInvitation
+      description: An editor creates an invitation independently of community recommendations.
+      security: [{ PublicationSession: [] }]
+      requestBody: { $ref: '#/components/requestBodies/InvitationFields' }
+      responses:
+        '200': { $ref: '#/components/responses/InvitationCreated' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/intake/invitations/inspect:
+    post:
+      operationId: inspectCreatorInvitation
+      security: [{ PublicationSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, minLength: 43, maxLength: 43 }
+      responses:
+        '200': { $ref: '#/components/responses/IntakeRecord' }
+        default: { $ref: '#/components/responses/Error' }
+  /api/v1/intake/invitations/respond:
+    post:
+      operationId: respondToCreatorInvitation
+      description: Acceptance creates a private draft. Decline invalidates the invitation.
+      security: [{ PublicationSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, decision]
+              properties:
+                code: { type: string, minLength: 43, maxLength: 43 }
+                decision: { type: string, enum: [accept, decline] }
+      responses:
+        '200':
+          description: The new draft slug, or an empty slug for a decline.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [slug]
+                properties:
+                  slug: { type: string }
+        default: { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
     LocalPublicationToken:
@@ -301,7 +411,42 @@ components:
       in: path
       required: true
       schema: { type: string }
+    IntakeID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  requestBodies:
+    InvitationFields:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AccountPublicationFields' }
   responses:
+    IntakeReceipt:
+      description: The operation completed.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ok]
+            properties:
+              ok: { type: boolean, const: true }
+    IntakeRecord:
+      description: The private intake record or invitation preview.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/IntakeRecord' }
+    InvitationCreated:
+      description: The new invitation code. Share the code only with the intended recipient.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, expiresAt]
+            properties:
+              code: { type: string, minLength: 43, maxLength: 43 }
+              expiresAt: { type: string, format: date-time }
     PublicationProfile:
       description: The latest revision and current visibility.
       content:
@@ -318,6 +463,24 @@ components:
             properties:
               error: { type: string }
   schemas:
+    CreatorSuggestion:
+      type: object
+      required: [name, description, languages, link]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string, minLength: 1, maxLength: 240 }
+        languages: { type: array, minItems: 1, maxItems: 12, items: { type: string, maxLength: 60 } }
+        link: { type: string, format: uri, pattern: '^https://', maxLength: 480 }
+    IntakeRecord:
+      type: object
+      required: [id, origin, state, fields]
+      properties:
+        id: { type: string, format: uuid }
+        origin: { type: string, enum: [community, editor] }
+        state: { type: string, enum: [suggested, invited, claimed, declined, closed] }
+        fields: { $ref: '#/components/schemas/CreatorSuggestion' }
+        expiresAt: { type: string, format: date-time }
+        profileSlug: { type: string }
     PublicationFields:
       type: object
       required: [name, description, languages, topics, cover]
@@ -383,7 +546,7 @@ components:
         - type: object
           properties:
             about: { type: string }
-        link: { type: string, format: uri }
+            link: { type: string, format: uri }
             work:
               $ref: '#/components/schemas/Work'
     Work:

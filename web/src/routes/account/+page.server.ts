@@ -5,11 +5,13 @@
 
 import { fail, redirect } from '@sveltejs/kit';
 import { accountEnabled, accountRequest, accountRole, accountToken, clearSession, setAttempt } from '#lib/server/accounts.ts';
+import { clearInvitation, inviteCode } from '#lib/server/intake.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
   event.setHeaders({ 'cache-control': 'no-store', 'referrer-policy': 'same-origin' });
-  return { enabled: accountEnabled(), role: await accountRole(event), signInFailed: event.url.searchParams.has('sign-in-failed') };
+  return { enabled: accountEnabled(), role: await accountRole(event), signInFailed: event.url.searchParams.has('sign-in-failed'),
+    suggest: event.url.searchParams.get('next') === 'suggest', invitationPending: Boolean(inviteCode(event)) };
 };
 
 export const actions: Actions = {
@@ -18,6 +20,11 @@ export const actions: Actions = {
     if (!response?.ok) return fail(503, { error: 'Вход временно недоступен. Попробуй чуть позже.' });
     const result = await response.json();
     setAttempt(event, result.attempt);
+    const suggest = (await event.request.formData()).get('next') === 'suggest';
+    if (suggest) event.cookies.set('qqg-after-login', 'suggest', {
+      path: '/auth/callback', httpOnly: true, sameSite: 'lax', maxAge: 600,
+      secure: event.url.protocol === 'https:'
+    });
     redirect(303, result.url, { external: true });
   },
   signOut: async (event) => {
@@ -26,6 +33,7 @@ export const actions: Actions = {
       if (!response?.ok) return fail(503, { error: 'Не удалось завершить сессию. Попробуй ещё раз.' });
     }
     clearSession(event);
+    clearInvitation(event);
     redirect(303, '/account');
   }
 };

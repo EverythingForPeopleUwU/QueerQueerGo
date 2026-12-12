@@ -101,6 +101,12 @@ An editor session requires a signed ID token with an `amr` claim containing `mfa
 
 An editor approves a specific version only after the author consents and the editor records that they verified the linked platform account. Verification happens outside the app in this first workflow. Contact details or proof of account control are not requested in the public-card fields. Hiding the profile removes it from the catalog and the direct profile route.
 
+### Recommendations and invitations
+
+Signed-in members can recommend an author using a public profile link, pseudonym, description, and content languages. Only editors can read the intake queue. An editor can prepare an invitation from a recommendation or start one directly, then share its link using the author's public contact channel. QueerQueerGo does not send the message itself.
+
+Invitation links expire after seven days and can be replaced or closed. A signed-in recipient can decline or accept. Acceptance creates a private draft owned by that account. Publishing uses the regular review flow with consent for the exact revision and an editor's platform check. Recommendation sources and invitation status are shown in the editorial queue.
+
 ## Checks
 
 Set `QQG_TEST_DATABASE_URL` to a local or test database for the integration tests. The tests create and remove their own schemas. GitHub Actions supplies a separate PostgreSQL service.

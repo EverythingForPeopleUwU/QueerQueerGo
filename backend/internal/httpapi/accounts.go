@@ -16,13 +16,14 @@ import (
 	"time"
 
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/accounts"
+	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/postgres"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/publication"
 )
 
 const authPrefix = "/api/v1/account"
 
 // RegisterAccounts connects the web server's sign-in bridge and the authenticated publication API.
-func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *publication.Service, bridgeKey string) error {
+func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *publication.Service, intake *postgres.Intake, bridgeKey string) error {
 	if len(bridgeKey) < 32 || strings.ContainsAny(bridgeKey, " \r\n\t") {
 		return errors.New("QQG_AUTH_BRIDGE_KEY requires a random secret of at least 32 characters")
 	}
@@ -72,7 +73,7 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 	register("POST "+authPrefix+"/sign-out", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
 		return map[string]bool{"ok": true}, sessions.SignOut(ctx, bearer(r))
 	})
-	registerPublication(mux, "/api/v1/publication/profiles", service, func(r *http.Request) (publication.Actor, int) {
+	authenticate := func(r *http.Request) (publication.Actor, int) {
 		actor, err := sessions.Actor(r.Context(), bearer(r))
 		switch {
 		case err == nil:
@@ -83,7 +84,9 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 			slog.Error("publication session lookup failed", "error", err)
 			return publication.Actor{}, http.StatusServiceUnavailable
 		}
-	}, true)
+	}
+	registerPublication(mux, "/api/v1/publication/profiles", service, authenticate, true)
+	registerIntake(mux, intake, authenticate)
 	return nil
 }
 
