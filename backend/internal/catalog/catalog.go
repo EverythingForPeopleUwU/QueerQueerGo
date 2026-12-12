@@ -20,6 +20,7 @@ type Creator struct {
 type Profile struct {
 	Creator
 	About string `json:"about,omitempty"`
+	Link  string `json:"link,omitempty"`
 	Work  *Work  `json:"work,omitempty"`
 }
 

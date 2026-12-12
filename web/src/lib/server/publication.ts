@@ -4,14 +4,18 @@
 // Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 import { env } from 'node:process';
-import { error, type RequestEvent } from '@sveltejs/kit';
+import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Creator } from '#lib/catalog.ts';
 import type { PublicationFields } from '#lib/publication.ts';
 
-const prefix = '/api/v1/demo/publication/profiles';
+import { accountToken } from '#lib/server/accounts.ts';
+
+const prefix = '/api/v1/publication/profiles';
 const loopback = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '::ffff:127.0.0.1']);
 
 const messages: Record<string, string> = {
+  publication_verification_required: 'Подтверди, что площадку проверили для этой версии.',
+  publication_forbidden: 'У этого аккаунта нет доступа к действию.',
   publication_invalid: 'Проверь поля формы. Для возврата на правку или отклонения укажи причину.',
   publication_consent_required: 'Подтверди согласие на публикацию этой версии.',
   publication_conflict: 'Адрес уже занят или версия изменилась. Обнови страницу и попробуй снова.',
@@ -31,17 +35,20 @@ export function localRole(event: RequestEvent, role: Role): string {
 }
 
 export async function apiRequest<T>(event: RequestEvent, role: Role, suffix = '', method = 'GET', body?: object): Promise<Result<T>> {
-  const token = localRole(event, role);
+  const workspace = event.params.workspace;
+  const token = workspace === 'demo' ? localRole(event, role) : accountToken(event);
+  if (!token) redirect(303, '/account');
   const origin = env.QQG_API_URL ?? 'http://127.0.0.1:8080';
   const headers: Record<string, string> = { authorization: `Bearer ${token}` };
   if (body) headers['content-type'] = 'application/json';
-  const response = await event.fetch(new URL(prefix + suffix, origin), {
+  const response = await event.fetch(new URL((workspace === 'demo' ? prefix.replace('/v1/', '/v1/demo/') : prefix) + suffix, origin), {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     redirect: 'error', signal: AbortSignal.timeout(4_000)
   }).catch(() => null);
   if (response?.ok) return { ok: true, value: await response.json() as T };
   const data = response ? await response.json().catch(() => null) : null;
-  const status = response && [400, 404, 409, 503].includes(response.status) ? response.status : 503;
+  if (workspace === 'account' && response?.status === 401) redirect(303, '/account');
+  const status = response && [400, 403, 404, 409, 503].includes(response.status) ? response.status : 503;
   return { ok: false, status, message: messages[data?.error] ?? messages.publication_unavailable };
 }
 
@@ -56,7 +63,7 @@ export function readFields(form: FormData): PublicationFields {
   const text = (name: string) => String(form.get(name) ?? '');
   const list = (name: string) => text(name).split(',').map((part) => part.trim()).filter(Boolean);
   return {
-    name: text('name'), description: text('description'), about: text('about'), cover: text('cover') as Creator['cover'],
+    name: text('name'), description: text('description'), about: text('about'), link: text('link'), cover: text('cover') as Creator['cover'],
     languages: list('languages'), topics: list('topics'), platforms: list('platforms')
   };
 }

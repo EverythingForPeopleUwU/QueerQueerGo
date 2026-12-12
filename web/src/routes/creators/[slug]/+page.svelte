@@ -43,6 +43,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     {/if}
     <aside class="side-notes" aria-labelledby="profile-meta-title">
       <h2 id="profile-meta-title">О профиле</h2>
+      {#if data.creator.link}
+        <a class="text-link" href={data.creator.link} rel="noreferrer">Открыть аккаунт на площадке</a>
+      {/if}
       <dl>
         <dt>Языки</dt><dd>{data.creator.languages.join(' · ')}</dd>
         <dt>Темы</dt><dd>{data.creator.topics.join(' · ')}</dd>

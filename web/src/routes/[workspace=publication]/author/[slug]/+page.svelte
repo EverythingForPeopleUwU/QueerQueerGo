@@ -6,6 +6,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import { page } from '$app/state';
   import DraftFields from '#lib/components/publication/DraftFields.svelte';
   import DraftPreview from '#lib/components/publication/DraftPreview.svelte';
   import { revisionLabels, visibilityLabels } from '#lib/publication.ts';
@@ -15,7 +16,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 </script>
 
 <svelte:head><title>{revision.fields.name} · Карточка автор_ки</title></svelte:head>
-<a class="text-link" href="/demo/author">← К карточкам</a>
+<a class="text-link" href={'/' + page.params.workspace + '/author'}>← К карточкам</a>
 <h1>{revision.fields.name}</h1>
 <p>Версия {revision.number} · {revisionLabels[revision.state]} · {visibilityLabels[data.profile.visibility]}</p>
 {#if revision.reason}<p>Решение редакции: {revision.reason}</p>{/if}
@@ -42,7 +43,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <h2 id="edit-heading">Изменить карточку</h2>
     <form class="demo-form" method="POST" action="?/save">
       <input type="hidden" name="version" value={revision.number} />
-      <DraftFields fields={form?.fields ?? revision.fields} />
+      <DraftFields requireLink={page.params.workspace === 'account'} fields={form?.fields ?? revision.fields} />
       <button class="button" type="submit">Сохранить новую версию</button>
     </form>
   </section>

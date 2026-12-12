@@ -3,7 +3,8 @@
 // Made by Arina with love <3
 // Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
+import { accountEnabled } from '#lib/server/accounts.ts';
 import { sourceOffer } from '#lib/server/source.ts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = () => ({ source: sourceOffer() });
+export const load: LayoutServerLoad = () => ({ source: sourceOffer(), accountEnabled: accountEnabled() });

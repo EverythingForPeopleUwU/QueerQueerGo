@@ -24,6 +24,7 @@ export interface Work {
 
 export interface Profile extends Creator {
   about?: string;
+  link?: string;
   work?: Work;
 }
 

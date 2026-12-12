@@ -75,6 +75,32 @@ Run `go run ./cmd/setup` in `backend` to apply the latest migration, then restar
 
 Leave both demo variables unset for ordinary operation. Sign-in and channel verification for real creators are separate decisions for the project.
 
+## Accounts and publication
+
+Run the database setup command before starting the API so it applies the account migration. Configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `QQG_OIDC_ISSUER` | Go API and access command | Google issuer `https://accounts.google.com` |
+| `QQG_OIDC_CLIENT_ID`, `QQG_OIDC_CLIENT_SECRET` | Go API | Web client credentials |
+| `QQG_WEB_ORIGIN` | Go API and SvelteKit | Browser-facing origin without a trailing slash |
+| `QQG_AUTH_BRIDGE_KEY` | Go API and SvelteKit | The same random server-side secret in both services, at least 32 characters |
+| `QQG_OIDC_EDITOR_ACR` | Go API, optional | Required authentication context value for editors when configured |
+
+Set the adapter-node `ORIGIN` to the browser-facing origin when running behind a reverse proxy. Public sign-in requires HTTPS. The default screen is `/account`. Signing in for the first time creates a member account. A member can use **Я авторикс** to create and submit their own profile. The private sign-in handoff and the session credentials are not part of the public catalog API.
+
+Assign or revoke editor access using the exact issuer and stable OIDC subject from the trusted identity provider, not an email address:
+
+```sh
+cd backend
+go run ./cmd/access -subject '<provider subject>' -role editor
+go run ./cmd/access -subject '<provider subject>' -role disabled
+```
+
+An editor session requires a signed ID token with an `amr` claim containing `mfa`, or the exact `acr` configured in `QQG_OIDC_EDITOR_ACR`. For Google, publish and verify the OAuth app and enable Authentication strength claims in Google Auth Platform. Confirm the provider supplies MFA assurance before enabling editorial access. Role changes revoke existing sessions.
+
+An editor approves a specific version only after the author consents and the editor records that they verified the linked platform account. Verification happens outside the app in this first workflow. Contact details or proof of account control are not requested in the public-card fields. Hiding the profile removes it from the catalog and the direct profile route.
+
 ## Checks
 
 Set `QQG_TEST_DATABASE_URL` to a local or test database for the integration tests. The tests create and remove their own schemas. GitHub Actions supplies a separate PostgreSQL service.

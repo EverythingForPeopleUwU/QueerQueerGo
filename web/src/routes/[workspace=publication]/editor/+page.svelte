@@ -6,6 +6,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import { page } from '$app/state';
   import DraftPreview from '#lib/components/publication/DraftPreview.svelte';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
@@ -24,6 +25,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       <input type="hidden" name="slug" value={profile.slug} />
       <input type="hidden" name="version" value={profile.revision.number} />
       <label>Причина для правки или отклонения<textarea name="reason" rows="2" maxlength="500">{form?.slug === profile.slug ? form?.reason : ''}</textarea></label>
+      {#if page.params.workspace === 'account'}
+        <label class="demo-consent"><input type="checkbox" name="verified" /> Редакция подтвердила связь с площадкой для этой версии</label>
+      {/if}
       <div class="demo-actions">
         <button class="button primary" type="submit" name="decision" value="approved">Одобрить и опубликовать</button>
         <button class="button" type="submit" name="decision" value="changes_requested">Вернуть на правку</button>
