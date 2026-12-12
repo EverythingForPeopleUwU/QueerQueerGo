@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Arina, for original material owned by Arina.
+// Made by Arina with love <3
+// Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
+
+package httpapi_test
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/postgres"
+	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/publication"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+func TestInvitationClaimIsAtomic(t *testing.T) {
+	pool := testDatabase(t, false)
+	ctx := t.Context()
+	store := postgres.NewIntake(pool)
+	staff := publication.Actor{ID: "account:editor", Role: publication.Editor}
+	members := []publication.Actor{
+		{ID: "account:first", Role: publication.Member},
+		{ID: "account:second", Role: publication.Member},
+	}
+	fields := publication.Fields{
+		Name: "Fixture", Description: "A fictional creator.", Languages: []string{"Русский"},
+		Topics: []string{"Кино"}, Platforms: []string{"YouTube"}, Cover: "cinema", Link: "https://example.org/fixture",
+	}
+	if err := store.Suggest(ctx, members[0], fields); err != nil {
+		t.Fatal(err)
+	}
+	duplicate := fields
+	duplicate.Link += "/#about"
+	if err := store.Suggest(ctx, members[1], duplicate); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Queue(ctx, members[0], 0); !errors.Is(err, publication.ErrForbidden) {
+		t.Fatalf("member queue lookup: %v", err)
+	}
+	queue, err := store.Queue(ctx, staff, 0)
+	if err != nil || len(queue) != 1 || queue[0].Origin != "community" {
+		t.Fatalf("unexpected queue: %v, %v", queue, err)
+	}
+	var id pgtype.UUID
+	if err := id.Scan(queue[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	old, err := store.Invite(ctx, staff, id, fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invite, err := store.Invite(ctx, staff, id, fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Inspect(ctx, members[0], old.Code); !errors.Is(err, publication.ErrNotFound) {
+		t.Fatalf("replaced invitation lookup: %v", err)
+	}
+	type result struct {
+		actor publication.Actor
+		slug  string
+		err   error
+	}
+	attempts := make(chan result, len(members))
+	start := make(chan struct{})
+	for _, actor := range members {
+		go func() {
+			<-start
+			slug, err := store.Respond(ctx, actor, invite.Code, true)
+			attempts <- result{actor, slug, err}
+		}()
+	}
+	close(start)
+	var winner result
+	successes := 0
+	for range members {
+		claim := <-attempts
+		if claim.err == nil {
+			successes++
+			winner = claim
+		} else if !errors.Is(claim.err, publication.ErrNotFound) {
+			t.Errorf("unexpected claim error: %v", claim.err)
+		}
+	}
+	if successes != 1 {
+		t.Fatalf("expected one successful claim, got %d", successes)
+	}
+	retry, err := store.Respond(ctx, winner.actor, invite.Code, true)
+	if err != nil || retry != winner.slug {
+		t.Fatalf("unexpected successful claim retry: %q, %v", retry, err)
+	}
+	service := publication.NewService(postgres.NewAccountPublication(pool))
+	draft, err := service.Get(ctx, winner.actor, winner.slug)
+	if err != nil || draft.Visibility != publication.Unpublished || draft.Revision.ConsentAt != nil {
+		t.Fatalf("claim must create an unconsented draft: %v, %v", draft, err)
+	}
+	if records, err := service.List(ctx, staff); err != nil || len(records) != 0 {
+		t.Fatalf("claim must not submit a draft: %v, %v", records, err)
+	}
+}

@@ -17,18 +17,24 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   {#if data.signInFailed}<p role="alert">Вход не завершён. Попробуй снова.</p>{/if}
   {#if data.role === 'editor'}
     <a class="button primary" href="/account/editor">Заявки на публикацию</a>
+    <a href="/account/intake">Рекомендации и приглашения</a>
   {:else if data.role}
     <h2>Я авторикс</h2>
     <p>Здесь можно создать черновик карточки и отправить его на проверку.</p>
     <a class="button primary" href="/account/author">Мои карточки и заявки</a>
   {:else if data.enabled}
     <form method="POST" action="?/signIn">
+      {#if data.suggest}<input type="hidden" name="next" value="suggest" />{/if}
       <button class="button primary" type="submit">Войти через Google</button>
     </form>
     <h2>Я авторикс</h2>
     <p>После входа можно подготовить свою карточку и подать заявку из кабинета.</p>
   {:else}
     <p>Вход пока не подключён.</p>
+  {/if}
+  {#if data.enabled && data.role !== 'editor'}
+    <a href="/account/suggest">Предложить авторикс</a>
+    {#if data.role && data.invitationPending}<a href="/account/invitation">Открыть приглашение</a>{/if}
   {/if}
   {#if data.role}
     <form method="POST" action="?/signOut"><button class="button" type="submit">Выйти</button></form>

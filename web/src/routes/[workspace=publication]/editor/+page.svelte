@@ -14,6 +14,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 <svelte:head><title>Заявки на публикацию · QueerQueerGo</title></svelte:head>
 <h1>Заявки на публикацию</h1>
+{#if page.params.workspace === 'account'}
+  <p><a href="/account/intake">Рекомендации и приглашения</a></p>
+{/if}
 {#if form?.error}<p role="alert">{form.error}</p>{/if}
 {#if !data.profiles.length}<p>Заявок на проверке пока нет.</p>{/if}
 {#each data.profiles as profile (profile.slug)}

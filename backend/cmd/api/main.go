@@ -66,7 +66,7 @@ func run(ctx context.Context) error {
 			return err
 		}
 		if err := httpapi.RegisterAccounts(mux, sessions, publication.NewService(postgres.NewAccountPublication(pool)),
-			os.Getenv("QQG_AUTH_BRIDGE_KEY")); err != nil {
+			postgres.NewIntake(pool), os.Getenv("QQG_AUTH_BRIDGE_KEY")); err != nil {
 			return err
 		}
 	}
