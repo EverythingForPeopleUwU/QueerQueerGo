@@ -8,6 +8,7 @@ package publication
 import (
 	"context"
 	"errors"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,6 +19,7 @@ import (
 type Role string
 
 const (
+	Member Role = "member"
 	Author Role = "author"
 	Editor Role = "editor"
 
@@ -34,17 +36,22 @@ const (
 )
 
 var (
-	ErrForbidden = errors.New("publication_forbidden")
-	ErrNotFound  = errors.New("publication_not_found")
-	ErrConflict  = errors.New("publication_conflict")
-	ErrInvalid   = errors.New("publication_invalid")
-	ErrConsent   = errors.New("publication_consent_required")
-	slugPattern  = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	ErrForbidden    = errors.New("publication_forbidden")
+	ErrNotFound     = errors.New("publication_not_found")
+	ErrConflict     = errors.New("publication_conflict")
+	ErrInvalid      = errors.New("publication_invalid")
+	ErrConsent      = errors.New("publication_consent_required")
+	ErrVerification = errors.New("publication_verification_required")
+	slugPattern     = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 )
 
 type Actor struct {
 	ID   string
 	Role Role
+}
+
+func (actor Actor) canOwnProfile() bool {
+	return actor.ID != "" && (actor.Role == Member || actor.Role == Author)
 }
 
 // Fields is the exact snapshot the author reviews and the editor can publish.
@@ -56,16 +63,18 @@ type Fields struct {
 	Topics      []string `json:"topics"`
 	Platforms   []string `json:"platforms"`
 	Cover       string   `json:"cover"`
+	Link        string   `json:"link,omitempty"`
 }
 
 type Revision struct {
-	Number    int        `json:"number"`
-	State     string     `json:"state"`
-	Fields    Fields     `json:"fields"`
-	ConsentAt *time.Time `json:"consentAt,omitempty"`
-	DecidedAt *time.Time `json:"decidedAt,omitempty"`
-	DecidedBy string     `json:"decidedBy,omitempty"`
-	Reason    string     `json:"reason,omitempty"`
+	Number           int        `json:"number"`
+	State            string     `json:"state"`
+	Fields           Fields     `json:"fields"`
+	ConsentAt        *time.Time `json:"consentAt,omitempty"`
+	DecidedAt        *time.Time `json:"decidedAt,omitempty"`
+	DecidedBy        string     `json:"decidedBy,omitempty"`
+	Reason           string     `json:"reason,omitempty"`
+	PlatformVerified bool       `json:"platformVerified,omitempty"`
 }
 
 type Profile struct {
@@ -90,7 +99,7 @@ func NewService(store Store) *Service { return &Service{store: store} }
 
 func (s *Service) List(ctx context.Context, actor Actor) ([]Profile, error) {
 	switch {
-	case actor.Role == Author && actor.ID != "":
+	case actor.canOwnProfile():
 		return s.store.ListOwned(ctx, actor.ID)
 	case actor.Role == Editor && actor.ID != "":
 		return s.store.ListSubmitted(ctx)
@@ -100,7 +109,7 @@ func (s *Service) List(ctx context.Context, actor Actor) ([]Profile, error) {
 }
 
 func (s *Service) Get(ctx context.Context, actor Actor, slug string) (Profile, error) {
-	if actor.Role != Author || actor.ID == "" {
+	if !actor.canOwnProfile() {
 		return Profile{}, ErrForbidden
 	}
 	profile, err := s.store.Find(ctx, slug)
@@ -114,7 +123,7 @@ func (s *Service) Get(ctx context.Context, actor Actor, slug string) (Profile, e
 }
 
 func (s *Service) Create(ctx context.Context, actor Actor, slug string, fields Fields) (Profile, error) {
-	if actor.Role != Author || actor.ID == "" {
+	if !actor.canOwnProfile() {
 		return Profile{}, ErrForbidden
 	}
 	if len(slug) > 64 || !slugPattern.MatchString(slug) || !fields.clean() {
@@ -160,6 +169,20 @@ func (s *Service) Submit(ctx context.Context, actor Actor, slug string, version 
 }
 
 func (s *Service) Decide(ctx context.Context, actor Actor, slug string, version int, decision, reason string) (Profile, error) {
+	return s.decide(ctx, actor, slug, version, decision, reason, false)
+}
+
+func (s *Service) Review(ctx context.Context, actor Actor, slug string, version int, decision, reason string, verified bool) (Profile, error) {
+	if actor.Role != Editor || actor.ID == "" {
+		return Profile{}, ErrForbidden
+	}
+	if decision == Approved && !verified {
+		return Profile{}, ErrVerification
+	}
+	return s.decide(ctx, actor, slug, version, decision, reason, verified)
+}
+
+func (s *Service) decide(ctx context.Context, actor Actor, slug string, version int, decision, reason string, verified bool) (Profile, error) {
 	if actor.Role != Editor || actor.ID == "" {
 		return Profile{}, ErrForbidden
 	}
@@ -176,6 +199,7 @@ func (s *Service) Decide(ctx context.Context, actor Actor, slug string, version 
 		p.Revision.State, p.Revision.DecidedAt, p.Revision.DecidedBy, p.Revision.Reason = decision, &now, actor.ID, reason
 		if decision == Approved {
 			p.Visibility = Published
+			p.Revision.PlatformVerified = verified
 			p.PublishedRevision = &version
 		}
 		return nil
@@ -199,7 +223,7 @@ func (s *Service) Hide(ctx context.Context, actor Actor, slug string) (Profile, 
 }
 
 func (s *Service) authorUpdate(ctx context.Context, actor Actor, slug string, update func(*Profile) error) (Profile, error) {
-	if actor.Role != Author || actor.ID == "" {
+	if !actor.canOwnProfile() {
 		return Profile{}, ErrForbidden
 	}
 	return s.store.Update(ctx, slug, func(profile *Profile) error {
@@ -214,6 +238,14 @@ func (fields *Fields) clean() bool {
 	fields.Name = strings.TrimSpace(fields.Name)
 	fields.Description = strings.TrimSpace(fields.Description)
 	fields.About = strings.TrimSpace(fields.About)
+	fields.Link = strings.TrimSpace(fields.Link)
+	if fields.Link != "" {
+		link, err := url.Parse(fields.Link)
+		if err != nil || link.Scheme != "https" || link.Hostname() == "" || link.User != nil ||
+			!valid(fields.Link, 480) || strings.ContainsAny(fields.Link, " \r\n\t\\") {
+			return false
+		}
+	}
 	if fields.Name == "" || fields.Description == "" || !valid(fields.Name, 100) ||
 		!valid(fields.Description, 240) || !valid(fields.About, 3000) ||
 		!slices.Contains([]string{"culture", "games", "science", "audio", "cinema", "travel"}, fields.Cover) {

@@ -31,28 +31,49 @@ func RegisterLocalPublication(mux *http.ServeMux, service *publication.Service, 
 		return errors.New("local publication requires two different demo tokens of at least 32 characters")
 	}
 	authorHash, editorHash := sha256.Sum256([]byte(authorToken)), sha256.Sum256([]byte(editorToken))
+	registerPublication(mux, demoProfiles, service, func(r *http.Request) (publication.Actor, int) {
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil || !net.ParseIP(host).IsLoopback() {
+			return publication.Actor{}, http.StatusNotFound
+		}
+		token, bearer := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		presented := sha256.Sum256([]byte(token))
+		switch {
+		case bearer && subtle.ConstantTimeCompare(presented[:], authorHash[:]) == 1:
+			return publication.Actor{ID: "demo-author", Role: publication.Author}, 0
+		case bearer && subtle.ConstantTimeCompare(presented[:], editorHash[:]) == 1:
+			return publication.Actor{ID: "demo-editor", Role: publication.Editor}, 0
+		default:
+			return publication.Actor{}, http.StatusUnauthorized
+		}
+	}, false)
+	return nil
+}
+
+func registerPublication(mux *http.ServeMux, prefix string, service *publication.Service,
+	authorize func(*http.Request) (publication.Actor, int), requireVerification bool,
+) {
 	type operation func(context.Context, http.ResponseWriter, *http.Request, publication.Actor) (any, error)
 	register := func(pattern string, status int, run operation) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-			host, _, err := net.SplitHostPort(r.RemoteAddr)
-			if err != nil || !net.ParseIP(host).IsLoopback() || !validDatabaseText(r.PathValue("slug")) {
+			if !validDatabaseText(r.PathValue("slug")) {
 				writeJSON(w, http.StatusNotFound, map[string]string{"error": "publication_not_found"})
-				return
-			}
-			token, bearer := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			presented := sha256.Sum256([]byte(token))
-			var actor publication.Actor
-			switch {
-			case bearer && subtle.ConstantTimeCompare(presented[:], authorHash[:]) == 1:
-				actor = publication.Actor{ID: "demo-author", Role: publication.Author}
-			case bearer && subtle.ConstantTimeCompare(presented[:], editorHash[:]) == 1:
-				actor = publication.Actor{ID: "demo-editor", Role: publication.Editor}
-			default:
-				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "publication_unauthorized"})
 				return
 			}
 			ctx, cancel := context.WithTimeout(r.Context(), readTimeout)
 			defer cancel()
+			r = r.WithContext(ctx)
+			actor, code := authorize(r)
+			if code != 0 {
+				message := "publication_unavailable"
+				if code == http.StatusNotFound {
+					message = "publication_not_found"
+				} else if code == http.StatusUnauthorized {
+					message = "publication_unauthorized"
+				}
+				writeJSON(w, code, map[string]string{"error": message})
+				return
+			}
 			result, err := run(ctx, w, r, actor)
 			if err != nil {
 				writePublicationError(w, err)
@@ -61,13 +82,13 @@ func RegisterLocalPublication(mux *http.ServeMux, service *publication.Service, 
 			writeJSON(w, status, result)
 		})
 	}
-	register("GET "+demoProfiles, http.StatusOK, func(ctx context.Context, _ http.ResponseWriter, _ *http.Request, actor publication.Actor) (any, error) {
+	register("GET "+prefix, http.StatusOK, func(ctx context.Context, _ http.ResponseWriter, _ *http.Request, actor publication.Actor) (any, error) {
 		return service.List(ctx, actor)
 	})
-	register("GET "+demoProfiles+"/{slug}", http.StatusOK, func(ctx context.Context, _ http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
+	register("GET "+prefix+"/{slug}", http.StatusOK, func(ctx context.Context, _ http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
 		return service.Get(ctx, actor, r.PathValue("slug"))
 	})
-	register("POST "+demoProfiles, http.StatusCreated, func(ctx context.Context, w http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
+	register("POST "+prefix, http.StatusCreated, func(ctx context.Context, w http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
 		var input struct {
 			Slug   string             `json:"slug"`
 			Fields publication.Fields `json:"fields"`
@@ -75,9 +96,12 @@ func RegisterLocalPublication(mux *http.ServeMux, service *publication.Service, 
 		if err := readPublicationJSON(w, r, &input); err != nil {
 			return nil, err
 		}
+		if requireVerification && (strings.TrimSpace(input.Fields.Link) == "" || len(input.Fields.Platforms) != 1 || strings.TrimSpace(input.Fields.Platforms[0]) == "") {
+			return nil, publication.ErrInvalid
+		}
 		return service.Create(ctx, actor, input.Slug, input.Fields)
 	})
-	register("PUT "+demoProfiles+"/{slug}", http.StatusOK, func(ctx context.Context, w http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
+	register("PUT "+prefix+"/{slug}", http.StatusOK, func(ctx context.Context, w http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
 		var input struct {
 			Version int                `json:"version"`
 			Fields  publication.Fields `json:"fields"`
@@ -85,9 +109,12 @@ func RegisterLocalPublication(mux *http.ServeMux, service *publication.Service, 
 		if err := readPublicationJSON(w, r, &input); err != nil {
 			return nil, err
 		}
+		if requireVerification && (strings.TrimSpace(input.Fields.Link) == "" || len(input.Fields.Platforms) != 1 || strings.TrimSpace(input.Fields.Platforms[0]) == "") {
+			return nil, publication.ErrInvalid
+		}
 		return service.Edit(ctx, actor, r.PathValue("slug"), input.Version, input.Fields)
 	})
-	register("POST "+demoProfiles+"/{slug}/submit", http.StatusOK, func(ctx context.Context, w http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
+	register("POST "+prefix+"/{slug}/submit", http.StatusOK, func(ctx context.Context, w http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
 		var input struct {
 			Version int  `json:"version"`
 			Consent bool `json:"consent"`
@@ -97,21 +124,24 @@ func RegisterLocalPublication(mux *http.ServeMux, service *publication.Service, 
 		}
 		return service.Submit(ctx, actor, r.PathValue("slug"), input.Version, input.Consent)
 	})
-	register("POST "+demoProfiles+"/{slug}/decision", http.StatusOK, func(ctx context.Context, w http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
+	register("POST "+prefix+"/{slug}/decision", http.StatusOK, func(ctx context.Context, w http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
 		var input struct {
 			Version  int    `json:"version"`
 			Decision string `json:"decision"`
 			Reason   string `json:"reason"`
+			Verified bool   `json:"verified"`
 		}
 		if err := readPublicationJSON(w, r, &input); err != nil {
 			return nil, err
 		}
+		if requireVerification {
+			return service.Review(ctx, actor, r.PathValue("slug"), input.Version, input.Decision, input.Reason, input.Verified)
+		}
 		return service.Decide(ctx, actor, r.PathValue("slug"), input.Version, input.Decision, input.Reason)
 	})
-	register("POST "+demoProfiles+"/{slug}/hide", http.StatusOK, func(ctx context.Context, _ http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
+	register("POST "+prefix+"/{slug}/hide", http.StatusOK, func(ctx context.Context, _ http.ResponseWriter, r *http.Request, actor publication.Actor) (any, error) {
 		return service.Hide(ctx, actor, r.PathValue("slug"))
 	})
-	return nil
 }
 
 func readPublicationJSON(w http.ResponseWriter, r *http.Request, value any) error {
@@ -133,6 +163,7 @@ func writePublicationError(w http.ResponseWriter, err error) {
 	}{
 		{publication.ErrInvalid, http.StatusBadRequest},
 		{publication.ErrConsent, http.StatusBadRequest},
+		{publication.ErrVerification, http.StatusBadRequest},
 		{publication.ErrForbidden, http.StatusForbidden},
 		{publication.ErrNotFound, http.StatusNotFound},
 		{publication.ErrConflict, http.StatusConflict},
@@ -142,6 +173,6 @@ func writePublicationError(w http.ResponseWriter, err error) {
 			return
 		}
 	}
-	slog.Error("local publication failed", "error", err)
+	slog.Error("publication failed", "error", err)
 	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "publication_unavailable"})
 }

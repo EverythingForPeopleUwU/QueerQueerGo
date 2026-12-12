@@ -79,9 +79,9 @@ func (s *Catalog) Find(ctx context.Context, slug string) (catalog.Profile, bool,
 	var profile catalog.Profile
 	var work catalog.Work
 	var hasWork bool
-	fields := append(creatorFields(&profile.Creator), &profile.About, &hasWork, &work.Title, &work.Format, &work.Summary, &work.Cover, &work.Paragraphs)
+	fields := append(creatorFields(&profile.Creator), &profile.About, &profile.Link, &hasWork, &work.Title, &work.Format, &work.Summary, &work.Cover, &work.Paragraphs)
 	err := s.pool.QueryRow(ctx, `
-		SELECT `+creatorColumns+`, c.about, w.creator_slug IS NOT NULL,
+		SELECT `+creatorColumns+`, c.about, c.public_link, w.creator_slug IS NOT NULL,
 		       COALESCE(w.title, ''), COALESCE(w.format, ''), COALESCE(w.summary, ''), COALESCE(w.cover, ''), w.paragraphs
 		FROM catalog_creators c
 		LEFT JOIN catalog_featured_works w ON w.creator_slug = c.slug

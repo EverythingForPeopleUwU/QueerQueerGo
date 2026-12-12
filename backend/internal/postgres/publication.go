@@ -15,16 +15,23 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type Publication struct{ pool *pgxpool.Pool }
+type Publication struct {
+	pool          *pgxpool.Pool
+	accountOwners bool
+}
 
 func NewPublication(pool *pgxpool.Pool) *Publication { return &Publication{pool: pool} }
 
+func NewAccountPublication(pool *pgxpool.Pool) *Publication {
+	return &Publication{pool: pool, accountOwners: true}
+}
+
 const latestPublication = `
 	SELECT c.slug, c.owner_id, c.visibility, c.published_revision,
-	       r.revision, r.state, r.fields, r.consent_at, r.decided_at, r.decided_by, r.reason
+	       r.revision, r.state, r.fields, r.consent_at, r.decided_at, r.decided_by, r.reason, r.platform_verified
 	FROM catalog_creators c
 	JOIN LATERAL (
-	    SELECT revision, state, fields, consent_at, decided_at, decided_by, reason
+	    SELECT revision, state, fields, consent_at, decided_at, decided_by, reason, platform_verified
 	    FROM catalog_profile_revisions WHERE creator_slug = c.slug ORDER BY revision DESC LIMIT 1
 	) r ON true`
 
@@ -55,7 +62,7 @@ func (s *Publication) ListOwned(ctx context.Context, owner string) ([]publicatio
 }
 
 func (s *Publication) ListSubmitted(ctx context.Context) ([]publication.Profile, error) {
-	rows, err := s.pool.Query(ctx, latestPublication+` WHERE r.state = 'submitted' ORDER BY r.consent_at, c.slug`)
+	rows, err := s.pool.Query(ctx, latestPublication+` WHERE r.state = 'submitted' AND (c.owner_id LIKE 'account:%') = $1 ORDER BY r.consent_at, c.slug`, s.accountOwners)
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +78,7 @@ func (s *Publication) Update(ctx context.Context, slug string, change func(*publ
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var locked string
 		// Serialize updates before reading the latest revision, including updates that only insert a revision.
-		err := tx.QueryRow(ctx, `SELECT slug FROM catalog_creators WHERE slug = $1 AND owner_id IS NOT NULL FOR UPDATE`, slug).Scan(&locked)
+		err := tx.QueryRow(ctx, `SELECT slug FROM catalog_creators WHERE slug = $1 AND (owner_id LIKE 'account:%') = $2 FOR UPDATE`, slug, s.accountOwners).Scan(&locked)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return publication.ErrNotFound
 		}
@@ -93,8 +100,8 @@ func (s *Publication) Update(ctx context.Context, slug string, change func(*publ
 			f := p.Revision.Fields
 			_, err := tx.Exec(ctx, `
 				UPDATE catalog_creators SET visibility=$2, published_revision=$3, name=$4, description=$5, about=$6,
-				    languages=$7, topics=$8, platforms=$9, cover=$10 WHERE slug=$1`,
-				p.Slug, p.Visibility, p.PublishedRevision, f.Name, f.Description, f.About, f.Languages, f.Topics, f.Platforms, f.Cover)
+				    languages=$7, topics=$8, platforms=$9, cover=$10, public_link=$11 WHERE slug=$1`,
+				p.Slug, p.Visibility, p.PublishedRevision, f.Name, f.Description, f.About, f.Languages, f.Topics, f.Platforms, f.Cover, f.Link)
 			return err
 		}
 		if p.Visibility != oldVisibility {
@@ -127,18 +134,18 @@ func scanPublication(row pgx.CollectableRow) (publication.Profile, error) {
 	var p publication.Profile
 	r := &p.Revision
 	err := row.Scan(&p.Slug, &p.OwnerID, &p.Visibility, &p.PublishedRevision,
-		&r.Number, &r.State, &r.Fields, &r.ConsentAt, &r.DecidedAt, &r.DecidedBy, &r.Reason)
+		&r.Number, &r.State, &r.Fields, &r.ConsentAt, &r.DecidedAt, &r.DecidedBy, &r.Reason, &r.PlatformVerified)
 	return p, err
 }
 
 func saveRevision(ctx context.Context, tx pgx.Tx, p publication.Profile) error {
 	r := p.Revision
 	_, err := tx.Exec(ctx, `
-		INSERT INTO catalog_profile_revisions (creator_slug, revision, fields, state, consent_at, decided_at, decided_by, reason)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+		INSERT INTO catalog_profile_revisions (creator_slug, revision, fields, state, consent_at, decided_at, decided_by, reason, platform_verified)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
 		ON CONFLICT (creator_slug, revision) DO UPDATE SET
 		    state=EXCLUDED.state, consent_at=EXCLUDED.consent_at, decided_at=EXCLUDED.decided_at,
-		    decided_by=EXCLUDED.decided_by, reason=EXCLUDED.reason`,
-		p.Slug, r.Number, r.Fields, r.State, r.ConsentAt, r.DecidedAt, r.DecidedBy, r.Reason)
+		    decided_by=EXCLUDED.decided_by, reason=EXCLUDED.reason, platform_verified=EXCLUDED.platform_verified`,
+		p.Slug, r.Number, r.Fields, r.State, r.ConsentAt, r.DecidedAt, r.DecidedBy, r.Reason, r.PlatformVerified)
 	return err
 }

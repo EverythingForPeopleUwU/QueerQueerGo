@@ -1,0 +1,42 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Copyright (c) 2026 Arina, for original material owned by Arina.
+Made by Arina with love <3
+Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
+-->
+
+<script lang="ts">
+  import type { PageProps } from './$types';
+  let { data, form }: PageProps = $props();
+</script>
+
+<svelte:head><title>Кабинет · QueerQueerGo</title></svelte:head>
+<section class="subpage account-page">
+  <h1>{data.role ? 'Кабинет' : 'Войти'}</h1>
+  {#if form?.error}<p role="alert">{form.error}</p>{/if}
+  {#if data.signInFailed}<p role="alert">Вход не завершён. Попробуй снова.</p>{/if}
+  {#if data.role === 'editor'}
+    <a class="button primary" href="/account/editor">Заявки на публикацию</a>
+  {:else if data.role}
+    <h2>Я авторикс</h2>
+    <p>Здесь можно создать черновик карточки и отправить его на проверку.</p>
+    <a class="button primary" href="/account/author">Мои карточки и заявки</a>
+  {:else if data.enabled}
+    <form method="POST" action="?/signIn">
+      <button class="button primary" type="submit">Войти через Google</button>
+    </form>
+    <h2>Я авторикс</h2>
+    <p>После входа можно подготовить свою карточку и подать заявку из кабинета.</p>
+  {:else}
+    <p>Вход пока не подключён.</p>
+  {/if}
+  {#if data.role}
+    <form method="POST" action="?/signOut"><button class="button" type="submit">Выйти</button></form>
+  {/if}
+</section>
+
+<style>
+  .account-page { max-width: 560px; display: grid; justify-items: start; gap: 14px; }
+  .account-page h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); }
+  .account-page p { color: var(--muted); }
+</style>

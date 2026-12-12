@@ -6,17 +6,24 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import { page } from '$app/state';
   import type { LayoutProps } from './$types';
   let { children }: LayoutProps = $props();
 </script>
 
 <div class="demo-page subpage">
+  {#if page.params.workspace === 'demo'}
   <p class="eyebrow">Локальная проверка публикации</p>
   <nav class="demo-links" aria-label="Тестовые роли">
     <a class="text-link" href="/demo/author">Автор_ка</a>
     <a class="text-link" href="/demo/editor">Редакция</a>
     <a class="text-link" href="/">Открыть как гость</a>
   </nav>
+  {:else}
+  <nav class="demo-links" aria-label="Кабинет">
+    <a class="text-link" href="/account">К кабинету</a>
+  </nav>
+  {/if}
   {@render children()}
 </div>
 
@@ -34,7 +41,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   .demo-page :global(.demo-form) { display: grid; gap: 10px; margin-top: 12px; align-items: start; }
   .demo-page :global(.demo-form label) { display: grid; gap: 3px; }
   .demo-page :global(.demo-form input:not([type='checkbox'])), .demo-page :global(.demo-form textarea), .demo-page :global(.demo-form select) {
-    width: 100%; min-height: 42px; border-radius: 8px; background: var(--white); border: 1px solid var(--line); padding: 8px; box-sizing: border-box;
+    width: 100%; min-height: 48px; border-radius: 8px; background: var(--white); border: 1px solid var(--field-line, #817b75); padding: 8px; box-sizing: border-box;
   }
   .demo-page :global(.demo-form textarea) { font: inherit; color: inherit; resize: vertical; }
   .demo-page :global(.demo-form .button) { justify-self: start; }

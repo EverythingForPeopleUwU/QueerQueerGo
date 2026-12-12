@@ -18,6 +18,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <p>{fields.description}</p>
     {#if fields.about}<p>{fields.about}</p>{/if}
     <p class="card-meta"><span>{fields.languages.join(' · ')}</span><span>{fields.topics.join(' · ')}</span></p>
+    {#if fields.link}<p><a class="text-link" href={fields.link} rel="noreferrer">Открыть аккаунт на площадке</a></p>{/if}
     {#if fields.platforms.length}<p>Площадки · {fields.platforms.join(' · ')}</p>{/if}
   </div>
 </div>

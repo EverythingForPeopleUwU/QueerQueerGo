@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/accounts"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/httpapi"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/postgres"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/publication"
@@ -40,11 +41,36 @@ func run(ctx context.Context) error {
 	}
 	defer pool.Close()
 	mux := httpapi.New(postgres.NewCatalog(pool))
+	public := os.Getenv("QQG_PUBLIC_DEPLOYMENT") == "1"
+	authorToken, editorToken := os.Getenv("QQG_DEMO_AUTHOR_TOKEN"), os.Getenv("QQG_DEMO_EDITOR_TOKEN")
+	if public && (authorToken != "" || editorToken != "") {
+		return errors.New("demo publication roles cannot be enabled for a public deployment")
+	}
 	if err := httpapi.RegisterLocalPublication(mux, publication.NewService(postgres.NewPublication(pool)),
-		os.Getenv("QQG_DEMO_AUTHOR_TOKEN"), os.Getenv("QQG_DEMO_EDITOR_TOKEN")); err != nil {
+		authorToken, editorToken); err != nil {
 		return err
 	}
-	handler, err := withSourceOffer(mux, os.Getenv("QQG_SOURCE_URL"), os.Getenv("QQG_PUBLIC_DEPLOYMENT") == "1")
+	issuer := os.Getenv("QQG_OIDC_ISSUER")
+	if issuer != "" {
+		webOrigin := os.Getenv("QQG_WEB_ORIGIN")
+		if public && !strings.HasPrefix(webOrigin, "https://") {
+			return errors.New("public sign-in requires an HTTPS QQG_WEB_ORIGIN")
+		}
+		discover, cancel := context.WithTimeout(ctx, 7*time.Second)
+		sessions, err := accounts.New(discover, pool, accounts.Config{
+			Issuer: issuer, ClientID: os.Getenv("QQG_OIDC_CLIENT_ID"), ClientSecret: os.Getenv("QQG_OIDC_CLIENT_SECRET"),
+			WebOrigin: webOrigin, EditorACR: os.Getenv("QQG_OIDC_EDITOR_ACR"),
+		})
+		cancel()
+		if err != nil {
+			return err
+		}
+		if err := httpapi.RegisterAccounts(mux, sessions, publication.NewService(postgres.NewAccountPublication(pool)),
+			os.Getenv("QQG_AUTH_BRIDGE_KEY")); err != nil {
+			return err
+		}
+	}
+	handler, err := withSourceOffer(mux, os.Getenv("QQG_SOURCE_URL"), public)
 	if err != nil {
 		return err
 	}

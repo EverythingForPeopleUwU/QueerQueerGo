@@ -56,7 +56,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .mark::before,.mark::after { content:'';position:absolute;background:var(--plum);border-radius:99px; }
 .mark::before { width:5px;height:5px;top:5px;left:5px; }
 .mark::after { width:4px;height:7px;right:4px;bottom:4px;transform:rotate(34deg); }
-.main-nav { display:flex;align-items:center;gap:28px; }
+.main-nav { display:flex;align-items:center;flex-wrap:wrap;gap:0 28px; }
 .main-nav a { display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:700;color:var(--muted);white-space:nowrap; }
 .main-nav a[aria-current='page'],.main-nav a:hover { color:var(--plum);text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px; }
 main { min-height:64vh; }

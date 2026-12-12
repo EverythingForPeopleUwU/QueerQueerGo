@@ -13,6 +13,7 @@ export interface PublicationFields {
   name: string;
   description: string;
   about: string;
+  link?: string;
   languages: string[];
   topics: string[];
   platforms: string[];

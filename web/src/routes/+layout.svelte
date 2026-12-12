@@ -21,6 +21,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <nav class="main-nav" aria-label="Разделы">
       <a href="/" aria-current={page.url.pathname === '/' ? 'page' : undefined}>Каталог</a>
       <a href={collectionPath} aria-current={page.url.pathname === collectionPath ? 'page' : undefined}>Подборки</a>
+      {#if data.accountEnabled}<a href="/account">Кабинет</a>{/if}
     </nav>
   </div>
 </header>

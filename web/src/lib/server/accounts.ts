@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Arina, for original material owned by Arina.
+// Made by Arina with love <3
+// Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
+
+import { env } from 'node:process';
+import { error, redirect, type RequestEvent } from '@sveltejs/kit';
+
+export type AccountRole = 'member' | 'author' | 'editor';
+
+export const accountEnabled = () => Boolean(env.QQG_AUTH_BRIDGE_KEY && env.QQG_WEB_ORIGIN);
+
+function cookieSettings() {
+  const secure = env.QQG_WEB_ORIGIN?.startsWith('https://') ?? false;
+  const prefix = secure ? '__Host-' : '';
+  const options = { secure, path: '/', httpOnly: true, sameSite: 'lax' as const };
+  return { session: prefix + 'qqg-session', attempt: prefix + 'qqg-login', options };
+}
+
+export const accountToken = (event: RequestEvent) => event.cookies.get(cookieSettings().session);
+
+export function setAttempt(event: RequestEvent, attempt: string) {
+  const { attempt: name, options } = cookieSettings();
+  event.cookies.set(name, attempt, { ...options, maxAge: 600 });
+}
+
+export function takeAttempt(event: RequestEvent): string {
+  const { attempt, options } = cookieSettings();
+  const value = event.cookies.get(attempt) ?? '';
+  event.cookies.delete(attempt, options);
+  return value;
+}
+
+export function setSession(event: RequestEvent, token: string, maxAge: number) {
+  const { session, options } = cookieSettings();
+  event.cookies.set(session, token, { ...options, maxAge });
+}
+
+export function clearSession(event: RequestEvent) {
+  const { session, options } = cookieSettings();
+  event.cookies.delete(session, options);
+}
+
+export async function accountRequest(event: RequestEvent, route: string, body?: object): Promise<Response | null> {
+  if (!accountEnabled()) return null;
+  const headers: Record<string, string> = { 'x-qqg-auth-key': env.QQG_AUTH_BRIDGE_KEY! };
+  const token = accountToken(event);
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body) headers['content-type'] = 'application/json';
+  return event.fetch(new URL('/api/v1/account/' + route, env.QQG_API_URL ?? 'http://127.0.0.1:8080'), {
+    method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined,
+    redirect: 'error', signal: AbortSignal.timeout(10_000)
+  }).catch(() => null);
+}
+
+export async function accountRole(event: RequestEvent): Promise<AccountRole | null> {
+  if (!accountToken(event)) return null;
+  const response = await accountRequest(event, 'session');
+  if (response?.status === 401) {
+    clearSession(event);
+    return null;
+  }
+  if (!response?.ok) error(503, 'Вход временно недоступен.');
+  const { role } = await response.json();
+  if (role !== 'member' && role !== 'author' && role !== 'editor') error(503, 'Вход временно недоступен.');
+  return role;
+}
+
+export async function requireAccount(event: RequestEvent, expected: 'author' | 'editor') {
+  const role = await accountRole(event);
+  if (!role) redirect(303, '/account');
+  if (expected === 'editor' ? role !== 'editor' : role === 'editor') error(403, 'У этого аккаунта нет доступа к разделу.');
+}
