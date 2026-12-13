@@ -22,11 +22,21 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <h2>Я авторикс</h2>
     <p>Здесь можно создать черновик карточки и отправить его на проверку.</p>
     <a class="button primary" href="/account/author">Мои карточки и заявки</a>
-  {:else if data.enabled}
-    <form method="POST" action="?/signIn">
-      {#if data.suggest}<input type="hidden" name="next" value="suggest" />{/if}
-      <button class="button primary" type="submit">Войти через Google</button>
-    </form>
+  {:else if data.methods?.google || data.methods?.email}
+    <div class="sign-in-methods">
+      {#if data.methods.google}
+        <form method="POST" action="?/signIn">
+          {#if data.suggest}<input type="hidden" name="next" value="suggest" />{/if}
+          <button class="button primary" type="submit">Войти через Google</button>
+        </form>
+      {/if}
+      {#if data.methods.email}
+        <a class:primary={!data.methods.google} class="button" href={'/account/email' + (data.suggest ? '?next=suggest' : '')}>Войти по почте</a>
+      {/if}
+    </div>
+    {#if data.methods.google && data.methods.email}
+      <p>Если у тебя уже есть аккаунт, используй тот же способ входа, что и при регистрации.</p>
+    {/if}
     <h2>Я авторикс</h2>
     <p>После входа можно подготовить свою карточку и подать заявку из кабинета.</p>
   {:else}
@@ -43,6 +53,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 <style>
   .account-page { max-width: 560px; display: grid; justify-items: start; gap: 14px; }
+  .sign-in-methods { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
   .account-page h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); }
   .account-page p { color: var(--muted); }
 </style>
