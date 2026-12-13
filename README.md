@@ -77,7 +77,7 @@ Leave both demo variables unset for ordinary operation. Sign-in and channel veri
 
 ## Accounts and publication
 
-Run the database setup command before starting the API so it applies the account migration. Configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
+Run the database setup command before starting the API so it applies the account migrations. To enable Google sign-in, configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
@@ -100,6 +100,22 @@ go run ./cmd/access -subject '<provider subject>' -role disabled
 An editor session requires a signed ID token with an `amr` claim containing `mfa`, or the exact `acr` configured in `QQG_OIDC_EDITOR_ACR`. For Google, publish and verify the OAuth app and enable Authentication strength claims in Google Auth Platform. Confirm the provider supplies MFA assurance before enabling editorial access. Role changes revoke existing sessions.
 
 An editor approves a specific version only after the author consents and the editor records that they verified the linked platform account. Verification happens outside the app in this first workflow. Contact details or proof of account control are not requested in the public-card fields. Hiding the profile removes it from the catalog and the direct profile route.
+
+### Email sign-in
+
+Email sign-in can run alongside Google or independently. The web server uses the same origin and bridge key for both. Set these variables on the Go API to enable email sign-in:
+
+| Variable | Purpose |
+| --- | --- |
+| `QQG_SMTP_ADDRESS` | Mail provider's submission host and port |
+| `QQG_SMTP_MODE` | `tls` for TLS on connection or `starttls` for a mandatory TLS upgrade |
+| `QQG_SMTP_USERNAME`, `QQG_SMTP_PASSWORD` | Provider-issued SMTP credentials |
+| `QQG_SMTP_FROM` | Sender address verified by the provider |
+| `QQG_EMAIL_CODE_KEY` | Random server-side secret with at least 32 characters, independent of the bridge key |
+
+Codes expire after ten minutes and are consumed on successful use. After five incorrect guesses, the challenge is no longer accepted. Send quotas apply per address, per client network, and across the application. Behind a proxy, configure adapter-node's `ADDRESS_HEADER` to use a trusted header set by your proxy and restrict direct access to the Node service. SMTP errors are logged without addresses or message contents.
+
+Email creates separate member identities. The app does not link an email sign-in to a Google account with the same address. Editorial access still requires verified OIDC editor authentication.
 
 ### Recommendations and invitations
 

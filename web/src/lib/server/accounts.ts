@@ -53,6 +53,12 @@ export async function accountRequest(event: RequestEvent, route: string, body?: 
   }).catch(() => null);
 }
 
+export async function signInMethods(event: RequestEvent): Promise<{ google: boolean; email: boolean }> {
+  const response = await accountRequest(event, 'methods');
+  if (!response?.ok) return { google: false, email: false };
+  return response.json();
+}
+
 export async function accountRole(event: RequestEvent): Promise<AccountRole | null> {
   if (!accountToken(event)) return null;
   const response = await accountRequest(event, 'session');

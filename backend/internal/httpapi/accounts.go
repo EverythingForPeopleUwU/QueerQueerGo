@@ -31,6 +31,7 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 	type operation func(context.Context, http.ResponseWriter, *http.Request) (any, error)
 	register := func(pattern string, run operation) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-store")
 			key := sha256.Sum256([]byte(r.Header.Get("X-QQG-Auth-Key")))
 			if subtle.ConstantTimeCompare(key[:], want[:]) != 1 {
 				writeJSON(w, http.StatusNotFound, map[string]string{"error": "account_not_found"})
@@ -44,6 +45,10 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 				writeJSON(w, http.StatusOK, result)
 			case errors.Is(err, accounts.ErrLogin), errors.Is(err, accounts.ErrSession):
 				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "account_sign_in_required"})
+			case errors.Is(err, accounts.ErrEmail):
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "account_invalid_email"})
+			case errors.Is(err, accounts.ErrRateLimit):
+				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "account_rate_limited"})
 			case errors.Is(err, accounts.ErrAccess):
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "account_access_denied"})
 			default:
@@ -65,6 +70,32 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 			return nil, accounts.ErrLogin
 		}
 		return sessions.Finish(ctx, data.Attempt, data.State, data.Code)
+	})
+	register("GET "+authPrefix+"/methods", func(_ context.Context, _ http.ResponseWriter, _ *http.Request) (any, error) {
+		return sessions.Methods(), nil
+	})
+	register("POST "+authPrefix+"/email/send", func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+		var data struct {
+			Address  string `json:"address"`
+			Client   string `json:"client"`
+			Previous string `json:"previous"`
+		}
+		if err := readPublicationJSON(w, r, &data); err != nil {
+			return nil, accounts.ErrEmail
+		}
+		attempt, err := sessions.SendEmailCode(ctx, data.Address, data.Client, data.Previous)
+		return map[string]string{"attempt": attempt}, err
+	})
+	register("POST "+authPrefix+"/email/verify", func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+		var data struct {
+			Address string `json:"address"`
+			Attempt string `json:"attempt"`
+			Code    string `json:"code"`
+		}
+		if err := readPublicationJSON(w, r, &data); err != nil {
+			return nil, accounts.ErrLogin
+		}
+		return sessions.VerifyEmailCode(ctx, data.Address, data.Attempt, data.Code)
 	})
 	register("GET "+authPrefix+"/session", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
 		actor, err := sessions.Actor(ctx, bearer(r))

@@ -51,7 +51,18 @@ func run(ctx context.Context) error {
 		return err
 	}
 	issuer := os.Getenv("QQG_OIDC_ISSUER")
-	if issuer != "" {
+	var email *accounts.EmailConfig
+	if smtpAddress := os.Getenv("QQG_SMTP_ADDRESS"); smtpAddress != "" {
+		send, err := accounts.NewSMTP(accounts.SMTPConfig{
+			Address: smtpAddress, Mode: os.Getenv("QQG_SMTP_MODE"), Username: os.Getenv("QQG_SMTP_USERNAME"),
+			Password: os.Getenv("QQG_SMTP_PASSWORD"), From: os.Getenv("QQG_SMTP_FROM"),
+		})
+		if err != nil {
+			return err
+		}
+		email = &accounts.EmailConfig{Key: os.Getenv("QQG_EMAIL_CODE_KEY"), Send: send}
+	}
+	if issuer != "" || email != nil {
 		webOrigin := os.Getenv("QQG_WEB_ORIGIN")
 		if public && !strings.HasPrefix(webOrigin, "https://") {
 			return errors.New("public sign-in requires an HTTPS QQG_WEB_ORIGIN")
@@ -59,7 +70,7 @@ func run(ctx context.Context) error {
 		discover, cancel := context.WithTimeout(ctx, 7*time.Second)
 		sessions, err := accounts.New(discover, pool, accounts.Config{
 			Issuer: issuer, ClientID: os.Getenv("QQG_OIDC_CLIENT_ID"), ClientSecret: os.Getenv("QQG_OIDC_CLIENT_SECRET"),
-			WebOrigin: webOrigin, EditorACR: os.Getenv("QQG_OIDC_EDITOR_ACR"),
+			WebOrigin: webOrigin, EditorACR: os.Getenv("QQG_OIDC_EDITOR_ACR"), Email: email,
 		})
 		cancel()
 		if err != nil {

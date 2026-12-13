@@ -41,6 +41,7 @@ var (
 
 type Config struct {
 	Issuer, ClientID, ClientSecret, WebOrigin, EditorACR string
+	Email                                                *EmailConfig
 }
 
 type Service struct {
@@ -49,6 +50,7 @@ type Service struct {
 	verifier          *oidc.IDTokenVerifier
 	oauth             oauth2.Config
 	issuer, editorACR string
+	email             *EmailConfig
 }
 
 type Login struct {
@@ -63,12 +65,21 @@ type Session struct {
 }
 
 func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) {
-	if !validIssuer(cfg.Issuer) || !safeURL(cfg.WebOrigin) || cfg.ClientID == "" || cfg.ClientSecret == "" {
-		return nil, errors.New("configure QQG_OIDC_ISSUER, QQG_OIDC_CLIENT_ID, QQG_OIDC_CLIENT_SECRET and QQG_WEB_ORIGIN")
+	if !safeURL(cfg.WebOrigin) {
+		return nil, errors.New("configure QQG_WEB_ORIGIN as a valid HTTPS or loopback origin")
 	}
 	site, _ := url.Parse(cfg.WebOrigin)
 	if cfg.WebOrigin != site.Scheme+"://"+site.Host {
 		return nil, errors.New("QQG_WEB_ORIGIN must be a web origin without a trailing slash")
+	}
+	if cfg.Email != nil && (len(cfg.Email.Key) < 32 || cfg.Email.Send == nil) {
+		return nil, errors.New("email sign-in requires QQG_EMAIL_CODE_KEY with at least 32 random characters and a sender")
+	}
+	if cfg.Issuer == "" {
+		return &Service{pool: pool, email: cfg.Email}, nil
+	}
+	if !validIssuer(cfg.Issuer) || cfg.ClientID == "" || cfg.ClientSecret == "" {
+		return nil, errors.New("configure QQG_OIDC_ISSUER, QQG_OIDC_CLIENT_ID and QQG_OIDC_CLIENT_SECRET")
 	}
 	client := &http.Client{
 		Timeout:       5 * time.Second,
@@ -90,7 +101,7 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 	endpoint.AuthStyle = oauth2.AuthStyleInHeader
 	return &Service{
 		pool: pool, client: client, verifier: provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
-		issuer: cfg.Issuer, editorACR: cfg.EditorACR,
+		issuer: cfg.Issuer, editorACR: cfg.EditorACR, email: cfg.Email,
 		oauth: oauth2.Config{
 			ClientID: cfg.ClientID, ClientSecret: cfg.ClientSecret, Endpoint: endpoint,
 			RedirectURL: cfg.WebOrigin + "/auth/callback", Scopes: []string{oidc.ScopeOpenID},
@@ -98,13 +109,17 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 	}, nil
 }
 
+func (s *Service) Methods() map[string]bool {
+	return map[string]bool{"google": s.verifier != nil, "email": s.email != nil}
+}
+
 func (s *Service) Start(ctx context.Context) (Login, error) {
+	if s.verifier == nil {
+		return Login{}, ErrAccess
+	}
 	attempt, state, nonce, verifier := secret(), secret(), secret(), oauth2.GenerateVerifier()
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM publication_login_attempts WHERE expires_at <= now()`); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `DELETE FROM publication_sessions WHERE expires_at <= now()`); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `
@@ -123,7 +138,7 @@ func (s *Service) Start(ctx context.Context) (Login, error) {
 }
 
 func (s *Service) Finish(ctx context.Context, attempt, state, code string) (Session, error) {
-	if !validSecret(attempt) || !validSecret(state) || code == "" || len(code) > 8192 {
+	if s.verifier == nil || !validSecret(attempt) || !validSecret(state) || code == "" || len(code) > 8192 {
 		return Session{}, ErrLogin
 	}
 	var nonce, verifier string
@@ -155,36 +170,50 @@ func (s *Service) Finish(ctx context.Context, attempt, state, code string) (Sess
 	if idToken.Claims(&claims) != nil || ((len(idToken.Audience) > 1 || claims.AuthorizedParty != "") && claims.AuthorizedParty != s.oauth.ClientID) {
 		return Session{}, ErrLogin
 	}
-	token := secret()
-	var role publication.Role
+	editorMFA := slices.Contains(claims.AMR, "mfa")
+	if s.editorACR != "" {
+		editorMFA = claims.ACR == s.editorACR
+	}
+	var session Session
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var account string
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO publication_accounts(issuer, subject, role) VALUES ($1, $2, 'member')
-			ON CONFLICT (issuer, subject) DO NOTHING`, s.issuer, idToken.Subject); err != nil {
-			return err
-		}
-		err := tx.QueryRow(ctx, `
-			SELECT id::text, role FROM publication_accounts WHERE issuer=$1 AND subject=$2 FOR SHARE`,
-			s.issuer, idToken.Subject).Scan(&account, &role)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrAccess
-		}
-		if err != nil {
-			return err
-		}
-		editorMFA := slices.Contains(claims.AMR, "mfa")
-		if s.editorACR != "" {
-			editorMFA = claims.ACR == s.editorACR
-		}
-		if role != publication.Member && role != publication.Author && (role != publication.Editor || !editorMFA) {
-			return ErrAccess
-		}
-		_, err = tx.Exec(ctx, `
-			INSERT INTO publication_sessions(token_hash, account_id, role, expires_at)
-			VALUES ($1, $2, $3, $4)`, hash(token), account, role, time.Now().Add(SessionLifetime))
+		session, err = createSession(ctx, tx, s.issuer, idToken.Subject, func(role publication.Role) bool {
+			return role == publication.Member || role == publication.Author || (role == publication.Editor && editorMFA)
+		})
 		return err
 	})
+	if err != nil {
+		return Session{}, err
+	}
+	return session, nil
+}
+
+func createSession(ctx context.Context, tx pgx.Tx, issuer, subject string, allowed func(publication.Role) bool) (Session, error) {
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO publication_accounts(issuer, subject, role) VALUES ($1, $2, 'member')
+		ON CONFLICT (issuer, subject) DO NOTHING`, issuer, subject); err != nil {
+		return Session{}, err
+	}
+	var account string
+	var role publication.Role
+	err := tx.QueryRow(ctx, `
+		SELECT id::text, role FROM publication_accounts WHERE issuer=$1 AND subject=$2 FOR SHARE`,
+		issuer, subject).Scan(&account, &role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Session{}, ErrAccess
+	}
+	if err != nil {
+		return Session{}, err
+	}
+	if !allowed(role) {
+		return Session{}, ErrAccess
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM publication_sessions WHERE expires_at <= now()`); err != nil {
+		return Session{}, err
+	}
+	token := secret()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO publication_sessions(token_hash, account_id, role, expires_at)
+		VALUES ($1, $2, $3, $4)`, hash(token), account, role, time.Now().Add(SessionLifetime))
 	if err != nil {
 		return Session{}, err
 	}
@@ -199,7 +228,8 @@ func (s *Service) Actor(ctx context.Context, token string) (publication.Actor, e
 	err := s.pool.QueryRow(ctx, `
 		SELECT 'account:' || a.id::text, a.role FROM publication_sessions s
 		JOIN publication_accounts a ON a.id=s.account_id AND a.role=s.role
-		WHERE s.token_hash=$1 AND s.expires_at > now() AND a.issuer=$2`, hash(token), s.issuer).Scan(&actor.ID, &actor.Role)
+		WHERE s.token_hash=$1 AND s.expires_at > now() AND ((a.issuer=$2 AND $2<>'') OR (a.issuer=$3 AND $4 AND a.role='member'))`,
+		hash(token), s.issuer, emailIssuer, s.email != nil).Scan(&actor.ID, &actor.Role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrSession
 	}
