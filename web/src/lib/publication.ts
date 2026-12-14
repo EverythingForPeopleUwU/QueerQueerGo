@@ -3,11 +3,13 @@
 // Made by Arina with love <3
 // Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
-import type { Creator } from './catalog.ts';
+import type { CatalogResponse, Creator } from './catalog.ts';
 
 export const covers = {
   culture: 'Культура', games: 'Игры', science: 'Наука', audio: 'Аудио', cinema: 'Кино', travel: 'Путешествия'
 } satisfies Record<Creator['cover'], string>;
+
+export type PublicationOptions = CatalogResponse['facets'];
 
 export interface PublicationFields {
   name: string;

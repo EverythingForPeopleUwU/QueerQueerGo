@@ -13,14 +13,22 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Карточки автор_ки · QueerQueerGo</title></svelte:head>
-<h1>Карточки автор_ки</h1>
+<svelte:head><title>Мои карточки и заявки · QueerQueerGo</title></svelte:head>
+<h1>Мои карточки и заявки</h1>
 {#if data.profiles.length}
-  <ul class="demo-list">
+  <ul class="profile-requests">
     {#each data.profiles as profile (profile.slug)}
       <li>
-        <a href={'/' + page.params.workspace + '/author/' + encodeURIComponent(profile.slug)}>{profile.revision.fields.name}</a>
-        <p class="card-meta">{revisionLabels[profile.revision.state]} · {visibilityLabels[profile.visibility]}</p>
+        <a class="request-row" href={'/' + page.params.workspace + '/author/' + encodeURIComponent(profile.slug)}>
+          <span>
+            <strong>{profile.revision.fields.name}</strong>
+            <span class="request-status">
+              {revisionLabels[profile.revision.state]}
+              {#if profile.visibility !== 'unpublished'} · {visibilityLabels[profile.visibility]}{/if}
+            </span>
+          </span>
+          <span class="request-link">Открыть заявку</span>
+        </a>
       </li>
     {/each}
   </ul>
@@ -30,7 +38,20 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
   <form class="demo-form" method="POST" action="?/create">
     <label>Адрес профиля <input name="slug" value={form?.values?.slug ?? ''} required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="demo-creator" /></label>
-    <DraftFields requireLink={page.params.workspace === 'account'} fields={form?.values?.fields} />
+    {#if data.publicationOptions}<DraftFields options={data.publicationOptions} requireLink={page.params.workspace === 'account'} fields={form?.values?.fields} />{/if}
     <button class="button primary" type="submit">Создать черновик</button>
   </form>
 </section>
+
+<style>
+  .profile-requests { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+  .request-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px;
+    padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--white); text-decoration: none; overflow-wrap: anywhere;
+  }
+  .request-row strong { display: block; color: var(--ink); font-size: 1.15rem; }
+  .request-status { color: var(--muted); }
+  .request-link { color: var(--plum); text-decoration: underline; text-underline-offset: 3px; }
+  .request-row:hover { border-color: var(--plum); }
+</style>

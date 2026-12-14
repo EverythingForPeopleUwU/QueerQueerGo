@@ -26,6 +26,19 @@ type CatalogReader interface {
 	FeaturedCollection(context.Context) (catalog.Collection, bool, error)
 }
 
+func RegisterPublicationOptions(mux *http.ServeMux, read func(context.Context) (catalog.Facets, error)) {
+	mux.HandleFunc("GET /api/v1/publication/options", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), readTimeout)
+		defer cancel()
+		options, err := read(ctx)
+		if err != nil {
+			writeCatalogError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, options)
+	})
+}
+
 func New(c CatalogReader) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/live", func(w http.ResponseWriter, _ *http.Request) {

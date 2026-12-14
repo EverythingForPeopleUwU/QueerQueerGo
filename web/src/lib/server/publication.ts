@@ -6,8 +6,9 @@
 import { env } from 'node:process';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Creator } from '#lib/catalog.ts';
-import type { PublicationFields } from '#lib/publication.ts';
+import type { PublicationFields, PublicationOptions } from '#lib/publication.ts';
 
+import { getCatalogData } from '#lib/server/api.ts';
 import { accountToken } from '#lib/server/accounts.ts';
 
 const prefix = '/api/v1/publication/profiles';
@@ -59,9 +60,13 @@ export async function readPublication<T>(event: RequestEvent, role: Role, suffix
   return result.value;
 }
 
+export function readPublicationOptions(event: RequestEvent) {
+  return getCatalogData<PublicationOptions>(event.fetch, '/api/v1/publication/options');
+}
+
 export function readFields(form: FormData): PublicationFields {
   const text = (name: string) => String(form.get(name) ?? '');
-  const list = (name: string) => text(name).split(',').map((part) => part.trim()).filter(Boolean);
+  const list = (name: string) => form.getAll(name).filter((part): part is string => typeof part === 'string').map((part) => part.trim()).filter(Boolean);
   return {
     name: text('name'), description: text('description'), about: text('about'), link: text('link'), cover: text('cover') as Creator['cover'],
     languages: list('languages'), topics: list('topics'), platforms: list('platforms')

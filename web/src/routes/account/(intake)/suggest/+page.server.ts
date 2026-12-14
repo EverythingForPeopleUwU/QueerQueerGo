@@ -6,12 +6,15 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { accountRole } from '#lib/server/accounts.ts';
 import { intakeRequest } from '#lib/server/intake.ts';
-import { readFields } from '#lib/server/publication.ts';
+import { readFields, readPublicationOptions } from '#lib/server/publication.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async (event) => ({
-  role: await accountRole(event), sent: event.url.searchParams.has('sent')
-});
+export const load: PageServerLoad = async (event) => {
+  const role = await accountRole(event);
+  const sent = event.url.searchParams.has('sent');
+  const options = role && role !== 'editor' && !sent ? await readPublicationOptions(event) : null;
+  return { role, sent, options };
+};
 
 export const actions: Actions = {
   suggest: async (event) => {

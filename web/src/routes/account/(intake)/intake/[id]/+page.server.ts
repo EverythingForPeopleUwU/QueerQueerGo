@@ -6,12 +6,14 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { requireAccount } from '#lib/server/accounts.ts';
 import { intakeRequest, invitationLink, readIntake, type IntakeRecord, type Invitation } from '#lib/server/intake.ts';
-import { readFields } from '#lib/server/publication.ts';
+import { readFields, readPublicationOptions } from '#lib/server/publication.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
   await requireAccount(event, 'editor');
-  return { item: await readIntake<IntakeRecord>(event, 'queue/' + encodeURIComponent(event.params.id)) };
+  const item = await readIntake<IntakeRecord>(event, 'queue/' + encodeURIComponent(event.params.id));
+  const options = item.state === 'suggested' || item.state === 'invited' ? await readPublicationOptions(event) : null;
+  return { item, options };
 };
 
 export const actions: Actions = {

@@ -43,7 +43,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <h2 id="edit-heading">Изменить карточку</h2>
     <form class="demo-form" method="POST" action="?/save">
       <input type="hidden" name="version" value={revision.number} />
-      <DraftFields requireLink={page.params.workspace === 'account'} fields={form?.fields ?? revision.fields} />
+      {#if data.publicationOptions}<DraftFields options={data.publicationOptions} requireLink={page.params.workspace === 'account'} fields={form?.fields ?? revision.fields} />{/if}
       <button class="button" type="submit">Сохранить новую версию</button>
     </form>
   </section>

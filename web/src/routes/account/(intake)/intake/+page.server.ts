@@ -6,16 +6,17 @@
 import { fail } from '@sveltejs/kit';
 import { requireAccount } from '#lib/server/accounts.ts';
 import { intakeRequest, invitationLink, readIntake, type IntakeRecord, type Invitation } from '#lib/server/intake.ts';
-import { readFields } from '#lib/server/publication.ts';
+import { readFields, readPublicationOptions } from '#lib/server/publication.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
   await requireAccount(event, 'editor');
   const index = Number(event.url.searchParams.get('page') ?? '1');
   const page = Number.isInteger(index) && index > 0 && index <= 10001 ? index : 1;
+  const isNew = event.url.searchParams.has('new');
   return {
     page, items: await readIntake<IntakeRecord[]>(event, 'queue?page=' + (page - 1)),
-    isNew: event.url.searchParams.has('new')
+    isNew, options: isNew ? await readPublicationOptions(event) : null
   };
 };
 

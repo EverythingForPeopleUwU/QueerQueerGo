@@ -179,6 +179,23 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/PublicationProfile' }
         default: { $ref: '#/components/responses/Error' }
+  /api/v1/publication/options:
+    get:
+      operationId: listPublicationOptions
+      description: Form vocabulary and values already present in the published catalog.
+      responses:
+        '200':
+          description: Available languages, topics, and platforms.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [languages, topics, platforms]
+                properties:
+                  languages: { type: array, items: { type: string } }
+                  topics: { type: array, items: { type: string } }
+                  platforms: { type: array, items: { type: string } }
+        '503': { $ref: '#/components/responses/Error' }
   /api/v1/publication/profiles:
     get:
       operationId: listPublicationProfiles
