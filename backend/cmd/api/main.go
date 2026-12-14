@@ -40,7 +40,9 @@ func run(ctx context.Context) error {
 		return err
 	}
 	defer pool.Close()
-	mux := httpapi.New(postgres.NewCatalog(pool))
+	catalogStore := postgres.NewCatalog(pool)
+	mux := httpapi.New(catalogStore)
+	httpapi.RegisterPublicationOptions(mux, catalogStore.PublicationOptions)
 	public := os.Getenv("QQG_PUBLIC_DEPLOYMENT") == "1"
 	authorToken, editorToken := os.Getenv("QQG_DEMO_AUTHOR_TOKEN"), os.Getenv("QQG_DEMO_EDITOR_TOKEN")
 	if public && (authorToken != "" || editorToken != "") {

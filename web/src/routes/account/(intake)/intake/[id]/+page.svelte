@@ -26,11 +26,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 {#if form?.error}<p role="alert">{form.error}</p>{/if}
 {#if form?.invitation}
   <InvitationLink url={form.invitation.url} />
-{:else if active}
+{:else if active && data.options}
   <h2>{data.item.state === 'invited' ? 'Заменить ссылку приглашения' : 'Подготовить приглашение'}</h2>
   {#if data.item.state === 'invited'}<p>После замены прежняя ссылка перестанет действовать.</p>{/if}
   <form class="intake-form" method="POST" action="?/invite">
-    <DraftFields fields={form?.values ?? data.item.fields} requireLink />
+    <DraftFields options={data.options} fields={form?.values ?? data.item.fields} requireLink />
     <div class="intake-actions"><button class="button primary" type="submit">{data.item.state === 'invited' ? 'Заменить ссылку' : 'Создать ссылку приглашения'}</button></div>
   </form>
 {/if}

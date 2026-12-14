@@ -24,6 +24,23 @@ func NewCatalog(pool *pgxpool.Pool) *Catalog {
 	return &Catalog{pool: pool}
 }
 
+func (s *Catalog) PublicationOptions(ctx context.Context) (catalog.Facets, error) {
+	var options catalog.Facets
+	err := s.pool.QueryRow(ctx, `
+		WITH options(kind, label) AS (
+			SELECT kind, label FROM publication_form_options
+			UNION SELECT 'language', unnest(languages) FROM catalog_creators WHERE visibility='published'
+			UNION SELECT 'topic', unnest(topics) FROM catalog_creators WHERE visibility='published'
+			UNION SELECT 'platform', unnest(platforms) FROM catalog_creators WHERE visibility='published'
+		)
+		SELECT
+			ARRAY(SELECT label FROM options WHERE kind='language' ORDER BY label COLLATE "C"),
+			ARRAY(SELECT label FROM options WHERE kind='topic' ORDER BY label COLLATE "C"),
+			ARRAY(SELECT label FROM options WHERE kind='platform' ORDER BY label COLLATE "C")
+	`).Scan(&options.Languages, &options.Topics, &options.Platforms)
+	return options, err
+}
+
 const creatorColumns = `c.slug, c.name, c.description, c.languages, c.topics, c.platforms, c.cover, COALESCE(w.title, '')`
 
 func creatorFields(c *catalog.Creator) []any {

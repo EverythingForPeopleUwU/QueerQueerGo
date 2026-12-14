@@ -17,11 +17,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <div><a class="back" href="/account/editor">← Заявки на публикацию</a></div>
 <h1>Рекомендации и приглашения</h1>
 {#if form?.invitation}<InvitationLink url={form.invitation.url} />{/if}
-{#if data.isNew && !form?.invitation}
+{#if data.isNew && data.options && !form?.invitation}
   <h2>Пригласить от редакции</h2>
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
   <form class="intake-form" method="POST" action="?/invite&new">
-    <DraftFields fields={form?.values} requireLink />
+    <DraftFields options={data.options} fields={form?.values} requireLink />
     <div class="intake-actions"><button class="button primary" type="submit">Создать ссылку приглашения</button><a href="/account/intake">Отмена</a></div>
   </form>
 {:else}
