@@ -6,15 +6,17 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import text from '#lib/i18n/ru.json';
   import { page } from '$app/state';
   import DraftFields from '#lib/components/publication/DraftFields.svelte';
   import { revisionLabels, visibilityLabels } from '#lib/publication.ts';
   import type { PageProps } from './$types';
+  const copy = text.publication.dashboard;
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Мои карточки и заявки · QueerQueerGo</title></svelte:head>
-<h1>Мои карточки и заявки</h1>
+<svelte:head><title>{copy.title} · QueerQueerGo</title></svelte:head>
+<h1>{copy.title}</h1>
 {#if data.profiles.length}
   <ul class="profile-requests">
     {#each data.profiles as profile (profile.slug)}
@@ -27,14 +29,17 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
               {#if profile.visibility !== 'unpublished'} · {visibilityLabels[profile.visibility]}{/if}
             </span>
           </span>
-          <span class="request-link">Открыть заявку</span>
+          <span class="request-link">{copy.actions[profile.revision.state]}</span>
         </a>
       </li>
     {/each}
   </ul>
+  <a class="text-link" href="#draft-heading">{copy.startCard}</a>
+{:else}
+  <p>{copy.noRequests}</p>
 {/if}
 <section class="demo-block" aria-labelledby="draft-heading">
-  <h2 id="draft-heading">Новая карточка</h2>
+  <h2 id="draft-heading">{copy.newCard}</h2>
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
   <form class="demo-form" method="POST" action="?/create">
     <label>Адрес профиля <input name="slug" value={form?.values?.slug ?? ''} required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="demo-creator" /></label>

@@ -46,18 +46,21 @@ export interface CatalogResponse {
 
 export const filterKeys = ['language', 'topic', 'platform'] as const;
 export type FilterKey = (typeof filterKeys)[number];
+export const catalogRoot = '/creauthorix';
 export const collectionPath = '/collections';
 
 export function catalogPath(params: Pick<URLSearchParams, 'toString'>): string {
   const query = params.toString();
-  return query ? '/?' + query : '/';
+  return query ? catalogRoot + '?' + query : catalogRoot;
 }
 
 export function creatorPath(slug: string, from: string, work = false): string {
   const path = '/creators/' + encodeURIComponent(slug) + (work ? '/work' : '');
-  return from === '/' ? path : path + '?' + new URLSearchParams({ from });
+  return from === catalogRoot ? path : path + '?' + new URLSearchParams({ from });
 }
 
 export function catalogReturnPath(from: string | null): string {
-  return from === collectionPath || from?.startsWith('/?') ? from : '/';
+  if (from === collectionPath || from?.startsWith(catalogRoot + '?')) return from;
+  if (from?.startsWith('/?')) return catalogRoot + from.slice(1);
+  return catalogRoot;
 }

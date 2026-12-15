@@ -9,12 +9,14 @@ import type { Creator } from '#lib/catalog.ts';
 import type { PublicationFields, PublicationOptions } from '#lib/publication.ts';
 
 import { getCatalogData } from '#lib/server/api.ts';
+import text from '#lib/i18n/ru.json';
 import { accountToken } from '#lib/server/accounts.ts';
 
 const prefix = '/api/v1/publication/profiles';
 const loopback = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '::ffff:127.0.0.1']);
 
 const messages: Record<string, string> = {
+  publication_verification_contact_required: text.publication.verification.required,
   publication_verification_required: 'Подтверди, что площадку проверили для этой версии.',
   publication_forbidden: 'У этого аккаунта нет доступа к действию.',
   publication_invalid: 'Проверь поля формы. Для возврата на правку или отклонения укажи причину.',
@@ -67,8 +69,12 @@ export function readPublicationOptions(event: RequestEvent) {
 export function readFields(form: FormData): PublicationFields {
   const text = (name: string) => String(form.get(name) ?? '');
   const list = (name: string) => form.getAll(name).filter((part): part is string => typeof part === 'string').map((part) => part.trim()).filter(Boolean);
+  const contact = text('verificationChannel');
   return {
     name: text('name'), description: text('description'), about: text('about'), link: text('link'), cover: text('cover') as Creator['cover'],
-    languages: list('languages'), topics: list('topics'), platforms: list('platforms')
+    languages: list('languages'), topics: list('topics'), platforms: list('platforms'),
+    verificationChannel: contact ? contact as PublicationFields['verificationChannel'] : undefined,
+    verificationNote: text('verificationNote') || undefined,
+    selfLabels: list('selfLabels') as PublicationFields['selfLabels']
   };
 }

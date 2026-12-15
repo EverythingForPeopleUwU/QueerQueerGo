@@ -10,6 +10,14 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script nonce="%sveltekit.nonce%">
+      try {
+        const theme = localStorage.getItem('qqg-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {
+        // Use the system theme if browser storage is disabled.
+      }
+    </script>
     %sveltekit.head%
   </head>
   <body>

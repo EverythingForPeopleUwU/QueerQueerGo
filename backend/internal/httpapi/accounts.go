@@ -99,7 +99,7 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 	})
 	register("GET "+authPrefix+"/session", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
 		actor, err := sessions.Actor(ctx, bearer(r))
-		return map[string]publication.Role{"role": actor.Role}, err
+		return map[string]string{"role": string(actor.Role), "invitationID": strings.TrimPrefix(actor.ID, "account:")}, err
 	})
 	register("POST "+authPrefix+"/sign-out", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
 		return map[string]bool{"ok": true}, sessions.SignOut(ctx, bearer(r))

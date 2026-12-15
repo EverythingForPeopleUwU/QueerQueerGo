@@ -6,6 +6,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import text from '#lib/i18n/ru.json';
   let { url }: { url: string } = $props();
   let copied = $state(false);
 
@@ -21,7 +22,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 <section class="intake-result" aria-label="Ссылка приглашения">
   <h2>Ссылка приглашения создана</h2>
-  <p>Передай её авторикс через личные сообщения или через контакт, опубликованный в профиле. Ссылка действует 7 дней.</p>
+  <p>{text.intake.deliveryHint}</p>
   <div class="intake-form">
     <label>Ссылка<input id="invitation-url" readonly value={url} onfocus={(event) => event.currentTarget.select()} /></label>
   </div>

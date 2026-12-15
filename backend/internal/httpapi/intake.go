@@ -37,6 +37,8 @@ func registerIntake(mux *http.ServeMux, store *postgres.Intake, authenticate fun
 			case errors.Is(err, postgres.ErrIntakeRate):
 				w.Header().Set("Retry-After", "3600")
 				writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": err.Error()})
+			case errors.Is(err, postgres.ErrIntakeRecipient):
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			default:
 				writePublicationError(w, err)
 			}
@@ -91,11 +93,18 @@ func registerIntake(mux *http.ServeMux, store *postgres.Intake, authenticate fun
 				return nil, err
 			}
 		}
-		var fields publication.Fields
-		if err := readPublicationJSON(w, r, &fields); err != nil {
+		var input struct {
+			publication.Fields
+			Recipient string `json:"recipient"`
+		}
+		if err := readPublicationJSON(w, r, &input); err != nil {
 			return nil, err
 		}
-		return store.Invite(ctx, actor, id, fields)
+		var recipient pgtype.UUID
+		if err := recipient.Scan(input.Recipient); err != nil || !recipient.Valid {
+			return nil, publication.ErrInvalid
+		}
+		return store.InviteToAccount(ctx, actor, id, recipient, input.Fields)
 	}
 	register(http.MethodPost, "/invitations", invite)
 	register(http.MethodPost, "/queue/{id}/invite", invite)

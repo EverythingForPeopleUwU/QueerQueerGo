@@ -28,6 +28,7 @@ func NewAccountPublication(pool *pgxpool.Pool) *Publication {
 
 const latestPublication = `
 	SELECT c.slug, c.owner_id, c.visibility, c.published_revision,
+	       COALESCE((SELECT origin FROM creator_intake WHERE profile_slug = c.slug ORDER BY id LIMIT 1), 'self'),
 	       r.revision, r.state, r.fields, r.consent_at, r.decided_at, r.decided_by, r.reason, r.platform_verified
 	FROM catalog_creators c
 	JOIN LATERAL (
@@ -137,7 +138,7 @@ func findPublication(ctx context.Context, db interface {
 func scanPublication(row pgx.CollectableRow) (publication.Profile, error) {
 	var p publication.Profile
 	r := &p.Revision
-	err := row.Scan(&p.Slug, &p.OwnerID, &p.Visibility, &p.PublishedRevision,
+	err := row.Scan(&p.Slug, &p.OwnerID, &p.Visibility, &p.PublishedRevision, &p.Origin,
 		&r.Number, &r.State, &r.Fields, &r.ConsentAt, &r.DecidedAt, &r.DecidedBy, &r.Reason, &r.PlatformVerified)
 	return p, err
 }

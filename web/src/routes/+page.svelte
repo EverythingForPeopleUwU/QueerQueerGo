@@ -6,110 +6,82 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
-  import { page } from '$app/state';
-  import { catalogPath, collectionPath, filterKeys } from '#lib/catalog.ts';
-  import CreatorResults from '#lib/components/CreatorResults.svelte';
-  import type { PageProps } from './$types';
-
-  let { data }: PageProps = $props();
-  let filtersOpen = $state(false);
-  const filterNames = { language: 'Язык контента', topic: 'Тема', platform: 'Площадка' };
-  const facetNames = { language: 'languages', topic: 'topics', platform: 'platforms' } as const;
-  const activeFilters = $derived(filterKeys.filter((key) => !!data.filters[key]));
-
-  function pathForView(view: 'cards' | 'list') {
-    const params = new URLSearchParams(page.url.searchParams.toString());
-    if (view === 'list') params.set('view', 'list');
-    else params.delete('view');
-    return catalogPath(params);
-  }
-
-  function clearFilter(key?: string) {
-    const params = new URLSearchParams(page.url.searchParams.toString());
-    if (key) params.delete(key);
-    else for (const name of ['q', ...filterKeys]) params.delete(name);
-    return catalogPath(params);
-  }
+  import { catalogRoot } from '#lib/catalog.ts';
+  import text from '#lib/i18n/ru.json';
 </script>
 
 <svelte:head>
-  <title>QueerQueerGo · Каталог квир-автор_ок</title>
-  <meta name="description" content="Квир-автор_ки и их работы. Поиск по интересам, языку контента и площадке." />
+  <title>QueerQueerGo ^^</title>
+  <meta name="description" content={text.home.description} />
 </svelte:head>
 
-<div class="intro">
-  <div>
-    <h1>Квир-автор_ки</h1>
-    <p>Найди, кого смотреть, читать и слушать.</p>
+<section class="home-hero" aria-labelledby="home-title">
+  <div class="platform-wrap hero-inner">
+    <div class="hero-copy">
+      <h1 id="home-title" lang="en">
+        <span>{text.home.greeting}</span>
+        <span>{text.home.place} <small>{text.home.smile}</small></span>
+      </h1>
+      <p class="hero-lead">{text.home.description}</p>
+      <a class="button primary" href={catalogRoot}>{text.home.openCatalog}</a>
+    </div>
+    <a class="text-link hero-explore" href="#projects">{text.home.aboutProjects} <span aria-hidden="true">↓</span></a>
   </div>
-  {#key data.query}
-    <form class="search" role="search" method="GET" action="/">
-      <label class="sr-only" for="catalog-query">Имя, тема или слово</label>
-      <input id="catalog-query" name="q" type="search" maxlength="120" placeholder="Имя, тема или слово" value={data.query} />
-      {#if data.view === 'list'}<input type="hidden" name="view" value="list" />{/if}
-      {#each activeFilters as key}
-        <input type="hidden" name={key} value={data.filters[key]} />
-      {/each}
-      <button class="button primary" type="submit">Найти</button>
-    </form>
-  {/key}
+</section>
+<div class="platform-wrap" id="projects" tabindex="-1">
+  <section class="project" aria-labelledby="catalog-heading">
+    <h2 id="catalog-heading">{text.catalog.title}</h2>
+    <div>
+      <p>{text.catalog.description}</p>
+      <a class="text-link" href={catalogRoot}>{text.catalog.open}</a>
+    </div>
+  </section>
+  <section class="project" aria-labelledby="reloqueer-heading">
+    <h2 id="reloqueer-heading">{text.reloqueer.title}</h2>
+    <div>
+      <p class="project-status">{text.reloqueer.status}</p>
+      <p>{text.reloqueer.description}</p>
+      <a class="text-link" href="/reloqueer">{text.reloqueer.open}</a>
+    </div>
+  </section>
+  <section class="project" id="encyclopedia" aria-labelledby="encyclopedia-heading">
+    <h2 id="encyclopedia-heading">{text.encyclopedia.title}</h2>
+    <div>
+      <p class="project-status">{text.encyclopedia.status}</p>
+      <p>{text.encyclopedia.description}</p>
+    </div>
+  </section>
 </div>
 
-<section class="catalog" aria-labelledby="results-title">
-  <div class="catalog-bar">
-    <div class="results-title">
-      <h2 id="results-title">{data.query || activeFilters.length ? 'Результаты поиска' : 'Все автор_ки'}</h2>
-      <span class="result-count" aria-live="polite">Найдено {data.creators.length}</span>
-    </div>
-    <div class="controls">
-      <button class="button filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filters" onclick={() => (filtersOpen = !filtersOpen)}>
-        Фильтры{#if activeFilters.length} <span>{activeFilters.length}</span>{/if}
-      </button>
-      <nav class="switch" aria-label="Вид каталога">
-        <a href={pathForView('cards')} aria-current={data.view === 'cards' ? 'page' : undefined}>Карточки</a>
-        <a href={pathForView('list')} aria-current={data.view === 'list' ? 'page' : undefined}>Список</a>
-      </nav>
-    </div>
-  </div>
-  {#if data.collectionTitle && !data.query && !activeFilters.length}
-    <div class="collection-entry">
-      <a href={collectionPath}><span class="collection-label">Подборка</span>
-        <span class="collection-link">{data.collectionTitle}<span aria-hidden="true">&nbsp;→</span></span>
-      </a>
-    </div>
-  {/if}
-  {#key JSON.stringify(data.filters)}
-    <form id="filters" class="filters" method="GET" action="/" hidden={!filtersOpen}>
-      {#if data.query}<input type="hidden" name="q" value={data.query} />{/if}
-      {#if data.view === 'list'}<input type="hidden" name="view" value="list" />{/if}
-      {#each filterKeys as key}
-        <label>
-          {filterNames[key]}
-          <select name={key} value={data.filters[key]}>
-            <option value="">Все</option>
-            {#each data.facets[facetNames[key]] as option (option)}
-              <option value={option}>{option}</option>
-            {/each}
-          </select>
-        </label>
-      {/each}
-      <button class="button" type="submit">Применить</button>
-    </form>
-  {/key}
-  {#if activeFilters.length}
-    <div class="chips">
-      {#each activeFilters as key}
-        <a class="button" aria-label={'Убрать фильтр ' + data.filters[key]} href={clearFilter(key)}>{data.filters[key]} ×</a>
-      {/each}
-    </div>
-  {/if}
-  {#if data.creators.length}
-    <CreatorResults creators={data.creators} list={data.view === 'list'} from={catalogPath(page.url.searchParams)} />
-  {:else}
-    <div class="empty">
-      <h3>Ничего не нашлось</h3>
-      <p>Попробуй другое слово или сбрось фильтры.</p>
-      <a class="button" href={clearFilter()}>Сбросить поиск</a>
-    </div>
-  {/if}
-</section>
+<style>
+  .home-hero { background:var(--white); }
+  .hero-inner {
+    display:grid;
+    grid-template-rows:1fr auto;
+    min-block-size:calc(100svh - var(--header-height));
+    padding-block:clamp(1.3rem,5svh,3.8rem) 1rem;
+  }
+  .hero-copy { align-self:center;text-align:center; }
+  h1 { font-size:clamp(2.35rem,7.8vw,7.3rem);font-weight:440;line-height:1.06;letter-spacing:-.049em; }
+  h1 > span { display:block; }
+  h1 small { color:var(--plum);font-weight:390;font-size:.68em;white-space:nowrap; }
+  .hero-lead { max-width:43ch;margin:1rem auto 0;color:var(--muted);font-size:clamp(1rem,1.9vw,1.2rem); }
+  .hero-copy > a { margin-top:1.35rem; }
+  .hero-explore { justify-self:center;margin-top:.55rem; }
+  .project {
+    display:grid;
+    grid-template-columns:minmax(0,.82fr) minmax(0,1fr);
+    gap:clamp(.85rem,5vw,4rem);
+    padding-block:clamp(1.35rem,4vw,3.25rem);
+    border-top:1px solid var(--line);
+  }
+  .project:first-child { border-top:0; }
+  .project p { color:var(--muted); }
+  .project .project-status { color:var(--plum);font-weight:700;margin-bottom:.3rem; }
+  @media (max-width:620px) {
+    .project { grid-template-columns:1fr; }
+  }
+  @media (max-width:365px) {
+    h1 { font-size:clamp(1.9rem,11vw,2.35rem); }
+  }
+</style>

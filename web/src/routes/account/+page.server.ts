@@ -4,16 +4,17 @@
 // Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 import { fail, redirect } from '@sveltejs/kit';
-import { accountEnabled, accountRequest, accountRole, accountToken, clearSession, setAttempt, signInMethods } from '#lib/server/accounts.ts';
+import { accountEnabled, accountRequest, accountSession, accountToken, clearSession, setAttempt, signInMethods } from '#lib/server/accounts.ts';
 import { clearInvitation, inviteCode } from '#lib/server/intake.ts';
 import { clearEmailAttempt } from '#lib/server/email-sign-in.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
   event.setHeaders({ 'cache-control': 'no-store', 'referrer-policy': 'same-origin' });
-  const role = await accountRole(event);
+  const session = await accountSession(event);
+  const role = session?.role ?? null;
   const methods = role ? null : await signInMethods(event);
-  return { enabled: accountEnabled(), role, methods, signInFailed: event.url.searchParams.has('sign-in-failed'),
+  return { enabled: accountEnabled(), role, methods, invitationID: role !== 'editor' ? session?.invitationID : undefined, signInFailed: event.url.searchParams.has('sign-in-failed'),
     suggest: event.url.searchParams.get('next') === 'suggest', invitationPending: Boolean(inviteCode(event)) };
 };
 

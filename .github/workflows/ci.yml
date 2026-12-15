@@ -58,3 +58,43 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+
+  staging-image:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: staging-image
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build and verify image
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}"
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$image:$GITHUB_SHA" .
+          export QQG_IMAGE="$image:$GITHUB_SHA"
+          export QQG_ORIGIN=http://localhost:5173 QQG_DB_PASSWORD="$(openssl rand -hex 32)"
+          cd deploy/staging
+          cp api.env.example api.env
+          cp web.env.example web.env
+          trap 'docker compose down -v' EXIT
+          docker compose up -d --wait --wait-timeout 120
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5173/creauthorix
+      - name: Publish staging image
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          docker tag "$image:$GITHUB_SHA" "$image:staging"
+          docker push "$image:staging"

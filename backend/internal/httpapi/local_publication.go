@@ -96,8 +96,8 @@ func registerPublication(mux *http.ServeMux, prefix string, service *publication
 		if err := readPublicationJSON(w, r, &input); err != nil {
 			return nil, err
 		}
-		if requireVerification && (strings.TrimSpace(input.Fields.Link) == "" || len(input.Fields.Platforms) != 1 || strings.TrimSpace(input.Fields.Platforms[0]) == "") {
-			return nil, publication.ErrInvalid
+		if requireVerification && !input.Fields.HasVerificationContact() {
+			return nil, publication.ErrVerificationContact
 		}
 		return service.Create(ctx, actor, input.Slug, input.Fields)
 	})
@@ -109,8 +109,8 @@ func registerPublication(mux *http.ServeMux, prefix string, service *publication
 		if err := readPublicationJSON(w, r, &input); err != nil {
 			return nil, err
 		}
-		if requireVerification && (strings.TrimSpace(input.Fields.Link) == "" || len(input.Fields.Platforms) != 1 || strings.TrimSpace(input.Fields.Platforms[0]) == "") {
-			return nil, publication.ErrInvalid
+		if requireVerification && !input.Fields.HasVerificationContact() {
+			return nil, publication.ErrVerificationContact
 		}
 		return service.Edit(ctx, actor, r.PathValue("slug"), input.Version, input.Fields)
 	})
@@ -121,6 +121,9 @@ func registerPublication(mux *http.ServeMux, prefix string, service *publication
 		}
 		if err := readPublicationJSON(w, r, &input); err != nil {
 			return nil, err
+		}
+		if requireVerification {
+			return service.SubmitForVerification(ctx, actor, r.PathValue("slug"), input.Version, input.Consent)
 		}
 		return service.Submit(ctx, actor, r.PathValue("slug"), input.Version, input.Consent)
 	})
@@ -164,6 +167,7 @@ func writePublicationError(w http.ResponseWriter, err error) {
 		{publication.ErrInvalid, http.StatusBadRequest},
 		{publication.ErrConsent, http.StatusBadRequest},
 		{publication.ErrVerification, http.StatusBadRequest},
+		{publication.ErrVerificationContact, http.StatusBadRequest},
 		{publication.ErrForbidden, http.StatusForbidden},
 		{publication.ErrNotFound, http.StatusNotFound},
 		{publication.ErrConflict, http.StatusConflict},

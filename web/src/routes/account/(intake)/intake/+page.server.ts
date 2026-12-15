@@ -22,9 +22,11 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
   invite: async (event) => {
-    const values = readFields(await event.request.formData());
-    const result = await intakeRequest<Invitation>(event, 'invitations', values);
-    if (!result.ok) return fail(result.status, { error: result.message, values });
+    const data = await event.request.formData();
+    const values = readFields(data);
+    const recipient = String(data.get('recipient') ?? '').trim();
+    const result = await intakeRequest<Invitation>(event, 'invitations', { ...values, recipient });
+    if (!result.ok) return fail(result.status, { error: result.message, values, recipient });
     return { invitation: invitationLink(result.value) };
   }
 };

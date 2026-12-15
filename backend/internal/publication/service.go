@@ -36,13 +36,14 @@ const (
 )
 
 var (
-	ErrForbidden    = errors.New("publication_forbidden")
-	ErrNotFound     = errors.New("publication_not_found")
-	ErrConflict     = errors.New("publication_conflict")
-	ErrInvalid      = errors.New("publication_invalid")
-	ErrConsent      = errors.New("publication_consent_required")
-	ErrVerification = errors.New("publication_verification_required")
-	slugPattern     = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	ErrForbidden           = errors.New("publication_forbidden")
+	ErrNotFound            = errors.New("publication_not_found")
+	ErrConflict            = errors.New("publication_conflict")
+	ErrInvalid             = errors.New("publication_invalid")
+	ErrConsent             = errors.New("publication_consent_required")
+	ErrVerification        = errors.New("publication_verification_required")
+	ErrVerificationContact = errors.New("publication_verification_contact_required")
+	slugPattern            = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 )
 
 type Actor struct {
@@ -56,14 +57,17 @@ func (actor Actor) canOwnProfile() bool {
 
 // Fields is the exact snapshot the author reviews and the editor can publish.
 type Fields struct {
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	About       string   `json:"about"`
-	Languages   []string `json:"languages"`
-	Topics      []string `json:"topics"`
-	Platforms   []string `json:"platforms"`
-	Cover       string   `json:"cover"`
-	Link        string   `json:"link,omitempty"`
+	Name                string   `json:"name"`
+	Description         string   `json:"description"`
+	About               string   `json:"about"`
+	Languages           []string `json:"languages"`
+	Topics              []string `json:"topics"`
+	Platforms           []string `json:"platforms"`
+	Cover               string   `json:"cover"`
+	Link                string   `json:"link,omitempty"`
+	VerificationChannel string   `json:"verificationChannel,omitempty"`
+	VerificationNote    string   `json:"verificationNote,omitempty"`
+	SelfLabels          []string `json:"selfLabels,omitempty"`
 }
 
 type Revision struct {
@@ -79,6 +83,7 @@ type Revision struct {
 
 type Profile struct {
 	Slug              string   `json:"slug"`
+	Origin            string   `json:"origin,omitempty"`
 	OwnerID           string   `json:"-"`
 	Visibility        string   `json:"visibility"`
 	PublishedRevision *int     `json:"publishedRevision,omitempty"`
@@ -158,6 +163,14 @@ func (s *Service) Edit(ctx context.Context, actor Actor, slug string, version in
 }
 
 func (s *Service) Submit(ctx context.Context, actor Actor, slug string, version int, consent bool) (Profile, error) {
+	return s.submit(ctx, actor, slug, version, consent, false)
+}
+
+func (s *Service) SubmitForVerification(ctx context.Context, actor Actor, slug string, version int, consent bool) (Profile, error) {
+	return s.submit(ctx, actor, slug, version, consent, true)
+}
+
+func (s *Service) submit(ctx context.Context, actor Actor, slug string, version int, consent bool, requireVerification bool) (Profile, error) {
 	return s.authorUpdate(ctx, actor, slug, func(p *Profile) error {
 		if p.Revision.Number != version {
 			return ErrConflict
@@ -170,6 +183,9 @@ func (s *Service) Submit(ctx context.Context, actor Actor, slug string, version 
 		}
 		if !consent {
 			return ErrConsent
+		}
+		if requireVerification && !p.Revision.Fields.HasVerificationContact() {
+			return ErrVerificationContact
 		}
 		now := time.Now().UTC()
 		p.Revision.State, p.Revision.ConsentAt = Submitted, &now
@@ -243,12 +259,31 @@ func (s *Service) authorUpdate(ctx context.Context, actor Actor, slug string, up
 	})
 }
 
+// HasVerificationContact also accepts old revisions whose public profile was the default contact.
+func (fields Fields) HasVerificationContact() bool {
+	return strings.TrimSpace(fields.Link) != "" && len(fields.Platforms) == 1 && strings.TrimSpace(fields.Platforms[0]) != "" &&
+		(fields.VerificationChannel != "public_contact" || strings.TrimSpace(fields.VerificationNote) != "")
+}
+
 // Normalize trims and validates fields shared by draft and invitation forms.
 func (fields *Fields) Normalize() bool {
+	if len(fields.SelfLabels) > 3 {
+		return false
+	}
+	for _, label := range fields.SelfLabels {
+		if !slices.Contains([]string{"queer", "friendly", "ally"}, label) {
+			return false
+		}
+	}
 	fields.Name = strings.TrimSpace(fields.Name)
 	fields.Description = strings.TrimSpace(fields.Description)
 	fields.About = strings.TrimSpace(fields.About)
 	fields.Link = strings.TrimSpace(fields.Link)
+	fields.VerificationNote = strings.TrimSpace(fields.VerificationNote)
+	if !slices.Contains([]string{"", "platform", "public_contact"}, fields.VerificationChannel) ||
+		!valid(fields.VerificationNote, 300) {
+		return false
+	}
 	if fields.Link != "" {
 		link, err := url.Parse(fields.Link)
 		if err != nil || link.Scheme != "https" || link.Hostname() == "" || link.User != nil ||

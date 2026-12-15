@@ -7,31 +7,92 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 <script lang="ts">
   import '../app.css';
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
-  import { collectionPath } from '#lib/catalog.ts';
+  import { onMount } from 'svelte';
+  import { catalogRoot, collectionPath } from '#lib/catalog.ts';
+  import text from '#lib/i18n/ru.json';
   import type { LayoutProps } from './$types';
 
   let { children, data }: LayoutProps = $props();
+  let projects: HTMLDetailsElement;
+  let projectsToggle: HTMLElement;
+  let theme = $state('system');
+  let ready = $state(false);
+  const isHome = $derived(page.url.pathname === '/');
+
+  onMount(() => {
+    theme = document.documentElement.dataset.theme ?? 'system';
+    ready = true;
+  });
+
+  afterNavigate(() => { projects.open = false; });
+
+  function selectTheme(event: Event & { currentTarget: HTMLSelectElement }) {
+    theme = event.currentTarget.value;
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('qqg-theme', theme);
+    } catch {
+      // The current page can still switch themes if browser storage is disabled.
+    }
+  }
+
+  function dismissProjects(event: MouseEvent) {
+    if (projects.open && event.target instanceof Node && !projects.contains(event.target)) {
+      projects.open = false;
+    }
+  }
+
+  function handleEscape(event: KeyboardEvent) {
+    if (event.key === 'Escape' && projects.open) {
+      projects.open = false;
+      projectsToggle.focus();
+    }
+  }
 </script>
 
-<a class="skip" href="#main">К содержимому</a>
+<svelte:window onclick={dismissProjects} onkeydown={handleEscape} />
+
+<a class="skip" href="#main">{text.navigation.skip}</a>
 <header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>QueerQueerGo</a>
-    <nav class="main-nav" aria-label="Разделы">
-      <a href="/" aria-current={page.url.pathname === '/' ? 'page' : undefined}>Каталог</a>
-      <a href={collectionPath} aria-current={page.url.pathname === collectionPath ? 'page' : undefined}>Подборки</a>
-      {#if data.accountEnabled}<a href="/account">Кабинет</a>{/if}
+  <div class="platform-wrap header-inner">
+    <a class="brand" href="/" aria-current={isHome ? 'page' : undefined}>
+      <span class="wordmark" lang="en">QueerQueerGo <span class="marks">^^</span></span>
+    </a>
+    <nav class="main-nav" aria-label={text.navigation.label}>
+      <details class="projects-menu" bind:this={projects}>
+        <summary bind:this={projectsToggle}>{text.navigation.projects}</summary>
+        <ul class="projects-panel">
+          <li><a href={catalogRoot} aria-current={page.url.pathname === catalogRoot ? 'page' : undefined}>{text.catalog.title}</a></li>
+          <li><a href={collectionPath} aria-current={page.url.pathname === collectionPath ? 'page' : undefined}>{text.navigation.collections}</a></li>
+          <li>
+            <a href="/reloqueer" aria-current={page.url.pathname === '/reloqueer' ? 'page' : undefined}>
+              {text.reloqueer.title} <small>{text.reloqueer.status}</small>
+            </a>
+          </li>
+          <li><a href="/#encyclopedia" onclick={() => (projects.open = false)}>{text.encyclopedia.title}</a></li>
+        </ul>
+      </details>
+      {#if data.accountEnabled}<a href="/account">{text.navigation.account}</a>{/if}
+      <div class="theme-picker" hidden={!ready}>
+        <label class="sr-only" for="site-theme">{text.navigation.theme}</label>
+        <select id="site-theme" value={theme} onchange={selectTheme}>
+          <option value="system">{text.navigation.system}</option>
+          <option value="light">{text.navigation.light}</option>
+          <option value="dark">{text.navigation.dark}</option>
+        </select>
+      </div>
     </nav>
   </div>
 </header>
-<main class="wrap" id="main">
+<main class:wrap={!isHome} id="main" tabindex="-1">
   {@render children()}
 </main>
 <footer class="wrap site-footer">
   <p lang="en">{'Made by Arina with love <3'}</p>
-  <nav class="footer-links" aria-label="Лицензия и исходный код">
-    <a href={data.source.url}>{data.source.corresponding ? 'Исходный код этой версии' : 'Репозиторий проекта'}</a>
-    <a href="/legal">Лицензия и авторство</a>
+  <nav class="footer-links" aria-label={text.footer.label}>
+    <a href={data.source.url}>{data.source.corresponding ? text.footer.source : text.footer.repository}</a>
+    <a href="/legal">{text.footer.license}</a>
   </nav>
 </footer>

@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!LICENSE
+!ADDITIONAL_TERMS.md
+!AUTHORS.md
+!backend/
+!backend/**
+!web/
+!web/**
+web/node_modules
+web/.svelte-kit
+web/build
+web/.env*
+backend/**/.env*

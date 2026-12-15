@@ -8,17 +8,24 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <script lang="ts">
   import { page } from '$app/state';
   import DraftFields from '#lib/components/publication/DraftFields.svelte';
+  import text from '#lib/i18n/ru.json';
+  import VerificationContact from '#lib/components/publication/VerificationContact.svelte';
   import DraftPreview from '#lib/components/publication/DraftPreview.svelte';
   import { revisionLabels, visibilityLabels } from '#lib/publication.ts';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
   const revision = $derived(data.profile.revision);
+  const isAccount = $derived(page.params.workspace === 'account');
+  const needsContact = $derived(isAccount && (!revision.fields.link || revision.fields.platforms.length !== 1));
+  const copy = text.publication;
 </script>
 
 <svelte:head><title>{revision.fields.name} · Карточка автор_ки</title></svelte:head>
 <a class="text-link" href={'/' + page.params.workspace + '/author'}>← К карточкам</a>
 <h1>{revision.fields.name}</h1>
 <p>Версия {revision.number} · {revisionLabels[revision.state]} · {visibilityLabels[data.profile.visibility]}</p>
+{#if revision.state === 'submitted'}<p>{copy.dashboard.awaitingReview}</p>{/if}
+{#if revision.consentAt}<p>{copy.dashboard.consentRecorded}</p>{/if}
 {#if revision.reason}<p>Решение редакции: {revision.reason}</p>{/if}
 {#if form?.error}<p role="alert">{form.error}</p>{/if}
 {#if data.profile.visibility === 'published'}
@@ -29,7 +36,10 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <section class="demo-block" aria-labelledby="preview-heading">
   <h2 id="preview-heading">Предпросмотр версии {revision.number}</h2>
   <DraftPreview fields={revision.fields} />
-  {#if revision.state === 'draft'}
+  {#if isAccount && revision.fields.link}<VerificationContact fields={revision.fields} />{/if}
+  {#if revision.state === 'draft' && needsContact}
+    <p>{copy.verification.completeDraft}</p>
+  {:else if revision.state === 'draft'}
     <form class="demo-form" method="POST" action="?/submit">
       <input type="hidden" name="version" value={revision.number} />
       <label class="demo-consent"><input name="consent" type="checkbox" required /> Согласна опубликовать данные именно этой версии после одобрения редакцией.</label>
@@ -43,7 +53,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <h2 id="edit-heading">Изменить карточку</h2>
     <form class="demo-form" method="POST" action="?/save">
       <input type="hidden" name="version" value={revision.number} />
-      {#if data.publicationOptions}<DraftFields options={data.publicationOptions} requireLink={page.params.workspace === 'account'} fields={form?.fields ?? revision.fields} />{/if}
+      {#if data.publicationOptions}<DraftFields options={data.publicationOptions} requireLink={isAccount} fields={form?.fields ?? revision.fields} />{/if}
       <button class="button" type="submit">Сохранить новую версию</button>
     </form>
   </section>

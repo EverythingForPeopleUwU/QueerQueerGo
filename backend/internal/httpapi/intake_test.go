@@ -46,16 +46,36 @@ func TestInvitationClaimIsAtomic(t *testing.T) {
 	if err := id.Scan(queue[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	old, err := store.Invite(ctx, staff, id, fields)
+	var recipient pgtype.UUID
+	var accountID string
+	if err := pool.QueryRow(ctx, `INSERT INTO publication_accounts (issuer, subject, role)
+		VALUES ('https://example.org','invited-author','member') RETURNING id::text`).Scan(&accountID); err != nil {
+		t.Fatal(err)
+	}
+	if err := recipient.Scan(accountID); err != nil {
+		t.Fatal(err)
+	}
+	members[1].ID = "account:" + accountID
+	old, err := store.InviteToAccount(ctx, staff, id, recipient, fields)
 	if err != nil {
 		t.Fatal(err)
 	}
-	invite, err := store.Invite(ctx, staff, id, fields)
+	if _, err := pool.Exec(ctx, `UPDATE creator_intake SET recipient_id=NULL WHERE id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Respond(ctx, members[1], old.Code, true); !errors.Is(err, publication.ErrNotFound) {
+		t.Fatalf("unbound invitation was claimable: %v", err)
+	}
+	fields.SelfLabels = []string{"queer"}
+	invite, err := store.InviteToAccount(ctx, staff, id, recipient, fields)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Inspect(ctx, members[0], old.Code); !errors.Is(err, publication.ErrNotFound) {
+	if _, err := store.Inspect(ctx, members[1], old.Code); !errors.Is(err, publication.ErrNotFound) {
 		t.Fatalf("replaced invitation lookup: %v", err)
+	}
+	if _, err := store.Inspect(ctx, members[0], invite.Code); !errors.Is(err, publication.ErrNotFound) {
+		t.Fatalf("wrong account could inspect invite: %v", err)
 	}
 	type result struct {
 		actor publication.Actor
@@ -83,8 +103,8 @@ func TestInvitationClaimIsAtomic(t *testing.T) {
 			t.Errorf("unexpected claim error: %v", claim.err)
 		}
 	}
-	if successes != 1 {
-		t.Fatalf("expected one successful claim, got %d", successes)
+	if successes != 1 || winner.actor != members[1] {
+		t.Fatalf("expected only the specified recipient, got %d successful claims, winner: %v", successes, winner.actor)
 	}
 	retry, err := store.Respond(ctx, winner.actor, invite.Code, true)
 	if err != nil || retry != winner.slug {
@@ -92,7 +112,7 @@ func TestInvitationClaimIsAtomic(t *testing.T) {
 	}
 	service := publication.NewService(postgres.NewAccountPublication(pool))
 	draft, err := service.Get(ctx, winner.actor, winner.slug)
-	if err != nil || draft.Visibility != publication.Unpublished || draft.Revision.ConsentAt != nil {
+	if err != nil || draft.Visibility != publication.Unpublished || draft.Origin != "community" || draft.Revision.ConsentAt != nil || len(draft.Revision.Fields.SelfLabels) != 0 {
 		t.Fatalf("claim must create an unconsented draft: %v, %v", draft, err)
 	}
 	if records, err := service.List(ctx, staff); err != nil || len(records) != 0 {

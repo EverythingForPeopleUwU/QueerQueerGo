@@ -63,8 +63,9 @@ func TestPublicationAcrossRoles(t *testing.T) {
 		t.Fatalf("non-local request = %d", status)
 	}
 	request(http.MethodGet, path, "", nil, http.StatusUnauthorized)
+	const privateNote = "Личная подсказка для редакции"
 	fields := publication.Fields{Name: "Тестовая авторка", Description: "Описание черновика", Languages: []string{"Русский"},
-		Topics: []string{"Иллюстрация"}, Cover: "culture"}
+		Topics: []string{"Иллюстрация"}, Cover: "culture", VerificationChannel: "public_contact", VerificationNote: privateNote}
 	create := map[string]any{"slug": slug, "fields": fields}
 	request(http.MethodPost, path, editor, create, http.StatusForbidden)
 	request(http.MethodPost, path, author, create, http.StatusCreated)
@@ -78,6 +79,9 @@ func TestPublicationAcrossRoles(t *testing.T) {
 		t.Helper()
 		for _, uri := range []string{"/api/v1/creators", "/api/v1/collections/featured"} {
 			body := request(http.MethodGet, uri, "", nil, http.StatusOK)
+			if strings.Contains(body, privateNote) || strings.Contains(body, "verificationChannel") {
+				t.Fatalf("private verification details in %s", uri)
+			}
 			if strings.Contains(body, slug) != visible {
 				t.Fatalf("unexpected visibility in %s: %s", uri, body)
 			}
@@ -98,6 +102,9 @@ func TestPublicationAcrossRoles(t *testing.T) {
 	if err := json.Unmarshal([]byte(request(http.MethodGet, path, editor, nil, http.StatusOK)), &queue); err != nil || len(queue) != 1 || queue[0].Revision.ConsentAt == nil {
 		t.Fatalf("expected one consented submission: %+v, err=%v", queue, err)
 	}
+	if queue[0].Revision.Fields.VerificationNote != privateNote || queue[0].Revision.Fields.VerificationChannel != "public_contact" {
+		t.Fatalf("editor did not receive verification details: %+v", queue[0].Revision.Fields)
+	}
 	assertVisibility(false)
 	decide(1, publication.Approved, "", author, http.StatusForbidden)
 	decide(1, publication.ChangesRequested, "", editor, http.StatusBadRequest)
@@ -113,7 +120,11 @@ func TestPublicationAcrossRoles(t *testing.T) {
 	decide(2, publication.Approved, "", editor, http.StatusOK)
 	assertVisibility(true)
 	var live catalog.Profile
-	if err := json.Unmarshal([]byte(request(http.MethodGet, "/api/v1/creators/"+slug, "", nil, http.StatusOK)), &live); err != nil || live.Description != fields.Description {
+	publicBody := request(http.MethodGet, "/api/v1/creators/"+slug, "", nil, http.StatusOK)
+	if strings.Contains(publicBody, privateNote) || strings.Contains(publicBody, "verificationChannel") {
+		t.Fatal("public profile contains private verification details")
+	}
+	if err := json.Unmarshal([]byte(publicBody), &live); err != nil || live.Description != fields.Description {
 		t.Fatalf("expected approved revision: %+v, err=%v", live, err)
 	}
 	fields.Description = "Новая закрытая версия"

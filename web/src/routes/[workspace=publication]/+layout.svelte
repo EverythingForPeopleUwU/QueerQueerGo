@@ -17,7 +17,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <nav class="demo-links" aria-label="Тестовые роли">
     <a class="text-link" href="/demo/author">Автор_ка</a>
     <a class="text-link" href="/demo/editor">Редакция</a>
-    <a class="text-link" href="/">Открыть как гость</a>
+    <a class="text-link" href="/creauthorix">Открыть как гость</a>
   </nav>
   {:else}
   <nav class="demo-links" aria-label="Кабинет">

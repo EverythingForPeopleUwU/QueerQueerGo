@@ -23,7 +23,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var ErrIntakeRate = errors.New("intake_rate_limited")
+var (
+	ErrIntakeRate      = errors.New("intake_rate_limited")
+	ErrIntakeRecipient = errors.New("intake_recipient_unavailable")
+)
 
 type Intake struct{ pool *pgxpool.Pool }
 
@@ -57,11 +60,11 @@ func (s *Intake) Suggest(ctx context.Context, actor publication.Actor, fields pu
 	}
 	fields = publication.Fields{
 		Name: strings.TrimSpace(fields.Name), Description: strings.TrimSpace(fields.Description),
-		Languages: fields.Languages, Link: strings.TrimSpace(fields.Link),
+		Languages: append([]string{}, fields.Languages...), Link: strings.TrimSpace(fields.Link),
 	}
 	key, err := profileLink(fields.Link)
 	if err != nil || !intakeText(fields.Name, 100) || !intakeText(fields.Description, 240) ||
-		len(fields.Languages) == 0 || len(fields.Languages) > 12 {
+		len(fields.Languages) > 12 {
 		return publication.ErrInvalid
 	}
 	for i, language := range fields.Languages {
@@ -111,16 +114,28 @@ func (s *Intake) Get(ctx context.Context, actor publication.Actor, id pgtype.UUI
 	return scanIntake(s.pool.QueryRow(ctx, `SELECT `+intakeColumns+` FROM creator_intake WHERE id=$1`, id))
 }
 
-func (s *Intake) Invite(ctx context.Context, actor publication.Actor, id pgtype.UUID, fields publication.Fields) (Invitation, error) {
+func (s *Intake) InviteToAccount(ctx context.Context, actor publication.Actor, id, recipient pgtype.UUID, fields publication.Fields) (Invitation, error) {
 	if !editor(actor) {
 		return Invitation{}, publication.ErrForbidden
 	}
+	fields.SelfLabels = nil
+	fields.VerificationChannel, fields.VerificationNote = "", ""
 	if !fields.Normalize() || len(fields.Platforms) != 1 {
 		return Invitation{}, publication.ErrInvalid
 	}
 	key, err := profileLink(fields.Link)
 	if err != nil {
 		return Invitation{}, err
+	}
+	if !recipient.Valid {
+		return Invitation{}, publication.ErrInvalid
+	}
+	var eligible bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM publication_accounts WHERE id=$1 AND role IN ('member','author'))`, recipient).Scan(&eligible); err != nil {
+		return Invitation{}, err
+	}
+	if !eligible {
+		return Invitation{}, ErrIntakeRecipient
 	}
 	var secret [32]byte
 	rand.Read(secret[:])
@@ -129,13 +144,13 @@ func (s *Intake) Invite(ctx context.Context, actor publication.Actor, id pgtype.
 	expires := time.Now().UTC().Add(7 * 24 * time.Hour)
 	if !id.Valid {
 		_, err = s.pool.Exec(ctx, `INSERT INTO creator_intake
-			(origin,state,fields,link_key,submitted_by,token_hash,expires_at)
-			VALUES ('editor','invited',$1,$2,$3,$4,$5)`, fields, key, actor.ID, digest[:], expires)
+			(origin,state,fields,link_key,submitted_by,token_hash,expires_at,recipient_id)
+			VALUES ('editor','invited',$1,$2,$3,$4,$5,$6)`, fields, key, actor.ID, digest[:], expires, recipient)
 	} else {
 		var result pgconn.CommandTag
 		result, err = s.pool.Exec(ctx, `UPDATE creator_intake SET state='invited', fields=$2,
-			link_key=$3, token_hash=$4, expires_at=$5 WHERE id=$1 AND state IN ('suggested','invited')`,
-			id, fields, key, digest[:], expires)
+			link_key=$3, token_hash=$4, expires_at=$5, recipient_id=$6 WHERE id=$1 AND state IN ('suggested','invited')`,
+			id, fields, key, digest[:], expires, recipient)
 		if err == nil && result.RowsAffected() == 0 {
 			err = publication.ErrNotFound
 		}
@@ -164,7 +179,9 @@ func (s *Intake) Inspect(ctx context.Context, actor publication.Actor, code stri
 	}
 	digest := sha256.Sum256([]byte(code))
 	return scanIntake(s.pool.QueryRow(ctx, `SELECT `+intakeColumns+` FROM creator_intake
-		WHERE token_hash=$1 AND expires_at > now() AND (state='invited' OR (state='claimed' AND claimed_by=$2))`, digest[:], actor.ID))
+		WHERE token_hash=$1 AND expires_at > now()
+		  AND ('account:' || recipient_id::text = $2 OR (recipient_id IS NULL AND state='claimed' AND claimed_by=$2))
+		  AND (state='invited' OR (state='claimed' AND claimed_by=$2))`, digest[:], actor.ID))
 }
 
 func (s *Intake) Respond(ctx context.Context, actor publication.Actor, code string, accept bool) (string, error) {
@@ -178,7 +195,9 @@ func (s *Intake) Respond(ctx context.Context, actor publication.Actor, code stri
 	var slug string
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		record, err := scanIntake(tx.QueryRow(ctx, `SELECT `+intakeColumns+` FROM creator_intake
-			WHERE token_hash=$1 AND expires_at > now() AND (state='invited' OR (state='claimed' AND claimed_by=$2)) FOR UPDATE`, digest[:], actor.ID))
+			WHERE token_hash=$1 AND expires_at > now()
+		  AND ('account:' || recipient_id::text = $2 OR (recipient_id IS NULL AND state='claimed' AND claimed_by=$2))
+		  AND (state='invited' OR (state='claimed' AND claimed_by=$2)) FOR UPDATE`, digest[:], actor.ID))
 		if err != nil {
 			return err
 		}

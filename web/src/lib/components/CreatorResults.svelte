@@ -8,9 +8,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <script lang="ts">
   import { tick } from 'svelte';
   import { creatorPath, type Creator } from '#lib/catalog.ts';
+  import text from '#lib/i18n/ru.json';
   import Cover from '#lib/components/Cover.svelte';
 
   let { creators, from, list = false }: { creators: Creator[]; from: string; list?: boolean } = $props();
+  const copy = text.catalog.preview;
   let selected = $state<Creator>();
   let dialog: HTMLDialogElement;
   let opener: HTMLButtonElement | null = null;
@@ -63,7 +65,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <li class="creator-card">
       <button class="card-button" type="button" aria-haspopup="dialog" onclick={(event) => openPreview(creator, event.currentTarget)}>
         <Cover cover={creator.cover} />
-        <span class="card-name">{creator.name}<span class="arrow" aria-hidden="true">↗</span></span>
+        <span class="card-name">{creator.name}<span class="arrow" aria-hidden="true"></span></span>
         <span class="card-description">{creator.description}</span>
         {@render metadata(creator)}
       </button>
@@ -81,8 +83,8 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   onclose={restoreFocus}
 >
   <div class="preview-head">
-    <p class="eyebrow">Быстрое знакомство</p>
-    <form method="dialog"><button class="button preview-close" type="submit">Закрыть</button></form>
+    <p class="eyebrow">{copy.title}</p>
+    <form method="dialog"><button class="button preview-close" type="submit">{copy.close}</button></form>
   </div>
   {#if selected}
     <div class="preview-body">
@@ -90,9 +92,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       <h2 id="preview-title">{selected.name}</h2>
       <p>{selected.description}</p>
       {@render metadata(selected)}
-      {#if selected.featuredTitle}<p class="teaser">С чего начать <strong>{selected.featuredTitle}</strong></p>{/if}
+      {#if selected.featuredTitle}<p class="teaser">{copy.featured} <strong>{selected.featuredTitle}</strong></p>{/if}
       <a class="button primary" href={creatorPath(selected.slug, from)} onclick={() => dialog.close()}>
-        Открыть страницу <span aria-hidden="true">→</span>
+        {copy.openProfile} <span aria-hidden="true">→</span>
       </a>
     </div>
   {/if}

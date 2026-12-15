@@ -6,6 +6,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import text from '#lib/i18n/ru.json';
   import { collectionPath, creatorPath } from '#lib/catalog.ts';
   import Cover from '#lib/components/Cover.svelte';
   import type { PageProps } from './$types';
@@ -51,6 +52,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
         <dt>Темы</dt><dd>{data.creator.topics.join(' · ')}</dd>
         <dt>Площадки</dt><dd>{data.creator.platforms.join(' · ')}</dd>
       </dl>
+      {#if data.supportLink}<a class="text-link" href={data.supportLink}>{text.publication.support}</a>{/if}
     </aside>
   </div>
 </article>

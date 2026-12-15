@@ -6,6 +6,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import text from '#lib/i18n/ru.json';
   import { onMount } from 'svelte';
   import DraftPreview from '#lib/components/publication/DraftPreview.svelte';
   import type { PageProps } from './$types';
@@ -30,7 +31,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 </form>
 {#if data.declined}
   <p>Приглашение отклонено.</p>
-  <div><a class="button" href="/">Вернуться в каталог</a></div>
+  <div><a class="button" href="/creauthorix">Вернуться в каталог</a></div>
 {:else if !data.pending}
   <p class="intake-muted">Если ссылка уже открыта, а приглашение не загрузилось, введи код из конца ссылки.</p>
   <form class="intake-form" method="POST" action="?/open">
@@ -45,6 +46,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <div><a class="button" href="/account">Вернуться в кабинет</a></div>
 {:else if data.error}
   <p role="alert">{data.error}</p>
+  <p>{text.intake.accessHint}</p>
 {:else if data.item}
   {#if data.item.profileSlug}
     <p>Приглашение принято. Твой черновик в кабинете.</p>

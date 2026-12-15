@@ -59,7 +59,7 @@ export async function signInMethods(event: RequestEvent): Promise<{ google: bool
   return response.json();
 }
 
-export async function accountRole(event: RequestEvent): Promise<AccountRole | null> {
+export async function accountSession(event: RequestEvent): Promise<{ role: AccountRole; invitationID?: string } | null> {
   if (!accountToken(event)) return null;
   const response = await accountRequest(event, 'session');
   if (response?.status === 401) {
@@ -67,9 +67,13 @@ export async function accountRole(event: RequestEvent): Promise<AccountRole | nu
     return null;
   }
   if (!response?.ok) error(503, 'Вход временно недоступен.');
-  const { role } = await response.json();
+  const { role, invitationID } = await response.json();
   if (role !== 'member' && role !== 'author' && role !== 'editor') error(503, 'Вход временно недоступен.');
-  return role;
+  return { role, invitationID };
+}
+
+export async function accountRole(event: RequestEvent) {
+  return (await accountSession(event))?.role ?? null;
 }
 
 export async function requireAccount(event: RequestEvent, expected: 'author' | 'editor') {

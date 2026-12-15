@@ -6,6 +6,7 @@
 import { env } from 'node:process';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import { accountToken } from '#lib/server/accounts.ts';
+import text from '#lib/i18n/ru.json';
 import type { PublicationFields } from '#lib/publication.ts';
 
 export interface IntakeRecord {
@@ -23,6 +24,7 @@ export interface Invitation {
 }
 
 const messages: Record<string, string> = {
+  intake_recipient_unavailable: text.intake.recipientNotFound,
   publication_invalid: 'Проверь поля и укажи публичную ссылку, начинающуюся с https://.',
   publication_conflict: 'У этой ссылки уже есть активная запись в очереди.',
   publication_forbidden: 'У этого аккаунта нет доступа к действию.',

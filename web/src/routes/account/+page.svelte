@@ -6,6 +6,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import text from '#lib/i18n/ru.json';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
 </script>
@@ -19,9 +20,16 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <a class="button primary" href="/account/editor">Заявки на публикацию</a>
     <a href="/account/intake">Рекомендации и приглашения</a>
   {:else if data.role}
-    <h2>Я авторикс</h2>
-    <p>Здесь можно создать черновик карточки и отправить его на проверку.</p>
-    <a class="button primary" href="/account/author">Мои карточки и заявки</a>
+    <h2>{text.publication.dashboard.creator}</h2>
+    <p>{text.publication.dashboard.creatorHint}</p>
+    <a class="button primary" href="/account/author">{text.publication.dashboard.title}</a>
+    {#if data.invitationID}
+      <details>
+        <summary>{text.intake.invitationID}</summary>
+        <p>{text.intake.invitationIDHint}</p>
+        <code class="invitation-id">{data.invitationID}</code>
+      </details>
+    {/if}
   {:else if data.methods?.google || data.methods?.email}
     <div class="sign-in-methods">
       {#if data.methods.google}
@@ -37,8 +45,8 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     {#if data.methods.google && data.methods.email}
       <p>Если у тебя уже есть аккаунт, используй тот же способ входа, что и при регистрации.</p>
     {/if}
-    <h2>Я авторикс</h2>
-    <p>После входа можно подготовить свою карточку и подать заявку из кабинета.</p>
+    <h2>{text.publication.dashboard.creator}</h2>
+    <p>{text.publication.dashboard.guestHint}</p>
   {:else}
     <p>Вход пока не подключён.</p>
   {/if}
@@ -54,6 +62,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <style>
   .account-page { max-width: 560px; display: grid; justify-items: start; gap: 14px; }
   .sign-in-methods { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .invitation-id { display: block; margin-top: .5rem; overflow-wrap: anywhere; user-select: all; }
   .account-page h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); }
   .account-page p { color: var(--muted); }
 </style>

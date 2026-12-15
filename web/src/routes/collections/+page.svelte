@@ -15,7 +15,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 <svelte:head><title>{data.collection.title} · QueerQueerGo</title></svelte:head>
 <section class="subpage" aria-labelledby="collection-title">
-  <a class="back text-link" href="/"><span aria-hidden="true">←</span> К каталогу</a>
+  <a class="back text-link" href="/creauthorix"><span aria-hidden="true">←</span> К каталогу</a>
   <p class="eyebrow">Подборка редакции</p>
   <h1 class="page-title" id="collection-title">{data.collection.title}</h1>
   <p class="lead-text">{data.collection.description}</p>

@@ -16,6 +16,9 @@ export interface PublicationFields {
   description: string;
   about: string;
   link?: string;
+  verificationChannel?: 'platform' | 'public_contact';
+  verificationNote?: string;
+  selfLabels?: ('queer' | 'friendly' | 'ally')[];
   languages: string[];
   topics: string[];
   platforms: string[];
@@ -33,6 +36,7 @@ export const visibilityLabels = {
 
 export interface PublicationProfile {
   slug: string;
+  origin?: 'self' | 'community' | 'editor';
   visibility: keyof typeof visibilityLabels;
   publishedRevision?: number;
   revision: {

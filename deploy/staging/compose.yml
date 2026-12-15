@@ -1,0 +1,76 @@
+name: qqg-staging
+
+x-app: &app
+  image: ${QQG_IMAGE:?Set the staging image}
+  pull_policy: never
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qqg_staging
+      POSTGRES_USER: qqg
+      POSTGRES_PASSWORD: ${QQG_DB_PASSWORD:?Set QQG_DB_PASSWORD}
+    volumes:
+      - staging-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "qqg", "-d", "qqg_staging"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    <<: *app
+    command: ["qqg-setup"]
+    environment:
+      QQG_DATABASE_URL: postgresql://qqg:${QQG_DB_PASSWORD}@db:5432/qqg_staging?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["qqg-api"]
+    restart: unless-stopped
+    env_file: [api.env]
+    environment:
+      QQG_ADDR: 0.0.0.0:8080
+      QQG_DATABASE_URL: postgresql://qqg:${QQG_DB_PASSWORD}@db:5432/qqg_staging?sslmode=disable
+      QQG_WEB_ORIGIN: ${QQG_ORIGIN:?Set QQG_ORIGIN}
+      QQG_AUTH_BRIDGE_KEY: ${QQG_AUTH_BRIDGE_KEY:-}
+      QQG_SOURCE_URL: ${QQG_SOURCE_URL:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  web:
+    <<: *app
+    restart: unless-stopped
+    env_file: [web.env]
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      ORIGIN: ${QQG_ORIGIN:?Set QQG_ORIGIN}
+      QQG_WEB_ORIGIN: ${QQG_ORIGIN:?Set QQG_ORIGIN}
+      QQG_API_URL: http://api:8080
+      QQG_AUTH_BRIDGE_KEY: ${QQG_AUTH_BRIDGE_KEY:-}
+      QQG_SOURCE_URL: ${QQG_SOURCE_URL:-}
+    ports:
+      - "127.0.0.1:5173:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/creauthorix').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  staging-db:

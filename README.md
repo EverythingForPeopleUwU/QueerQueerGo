@@ -99,7 +99,9 @@ go run ./cmd/access -subject '<provider subject>' -role disabled
 
 An editor session requires a signed ID token with an `amr` claim containing `mfa`, or the exact `acr` configured in `QQG_OIDC_EDITOR_ACR`. For Google, publish and verify the OAuth app and enable Authentication strength claims in Google Auth Platform. Confirm the provider supplies MFA assurance before enabling editorial access. Role changes revoke existing sessions.
 
-An editor approves a specific version only after the author consents and the editor records that they verified the linked platform account. Verification happens outside the app in this first workflow. Contact details or proof of account control are not requested in the public-card fields. Hiding the profile removes it from the catalog and the direct profile route.
+An editor approves a specific version only after the author consents and the editor records that they verified the linked platform account. Verification happens outside the app in this first workflow. Contact details or proof of account control are not requested in the public-card fields. Hiding the profile removes it from the catalog and the direct profile route. Set `QQG_EDITORIAL_EMAIL` in the web environment to an inbox the editorial team checks. Published profiles then show a contact link for correction or removal requests.
+
+New invitations require the recipient's invitation code from their account page. Ask for the code through a contact linked to their public creator profile, then send the invitation to that person. The link opens only in the selected account. Reissue older outstanding links from the queue to select their recipients. Already claimed drafts keep their owners.
 
 ### Email sign-in
 
@@ -148,6 +150,6 @@ The frontend shows the configured URL in its footer and legal notice. The API al
 
 ### Third-party material
 
-The demo profiles and work are fictional. The demo cover art was generated for the prototype. Font files retain their SIL Open Font License notices. [Nunito](web/static/fonts/OFL.txt) · [Lora](web/static/fonts/Lora-OFL.txt)
+The demo profiles and work are fictional. The demo cover art was generated for the prototype. Font files retain their SIL Open Font License notices. [Nunito](web/static/fonts/OFL.txt) · [Lora](web/static/fonts/Lora-OFL.txt) · [Comfortaa](web/static/fonts/Comfortaa-OFL.txt) · [Shantell Sans](web/static/fonts/Shantell-Sans-OFL.txt)
 
 Go and npm dependencies retain their respective upstream licenses. Project notices do not replace third-party notices. Review the licenses and include any notices required by the dependencies when distributing a packaged build.

@@ -12,5 +12,5 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <svelte:head><title>QueerQueerGo · Каталог</title></svelte:head>
 <section class="empty" aria-labelledby="error-title">
   <h1 id="error-title">{page.error?.message ?? 'Не удалось открыть страницу.'}</h1>
-  <a class="text-link" href="/">К каталогу</a>
+  <a class="text-link" href="/creauthorix">К каталогу</a>
 </section>

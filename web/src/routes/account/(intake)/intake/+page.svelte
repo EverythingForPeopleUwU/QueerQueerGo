@@ -6,6 +6,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import text from '#lib/i18n/ru.json';
   import DraftFields from '#lib/components/publication/DraftFields.svelte';
   import InvitationLink from '#lib/components/publication/InvitationLink.svelte';
   import { intakeOrigins, intakeStates } from '#lib/intake.ts';
@@ -21,7 +22,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <h2>Пригласить от редакции</h2>
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
   <form class="intake-form" method="POST" action="?/invite&new">
-    <DraftFields options={data.options} fields={form?.values} requireLink />
+    <DraftFields options={data.options} fields={form?.values} requireLink editorialInvitation />
+    <label>{text.intake.recipient}<input name="recipient" required maxlength="36" value={form?.recipient ?? ''} autocomplete="off" /></label>
+    <p class="intake-muted">{text.intake.recipientHint}</p>
     <div class="intake-actions"><button class="button primary" type="submit">Создать ссылку приглашения</button><a href="/account/intake">Отмена</a></div>
   </form>
 {:else}
