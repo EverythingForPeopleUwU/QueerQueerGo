@@ -7,4 +7,4 @@ import { accountEnabled } from '#lib/server/accounts.ts';
 import { sourceOffer } from '#lib/server/source.ts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = () => ({ source: sourceOffer(), accountEnabled: accountEnabled() });
+export const load: LayoutServerLoad = ({ locals }) => ({ locale: locals.locale, source: sourceOffer(), accountEnabled: accountEnabled() });

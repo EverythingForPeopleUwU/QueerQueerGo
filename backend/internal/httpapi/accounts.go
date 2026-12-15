@@ -45,6 +45,14 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 				writeJSON(w, http.StatusOK, result)
 			case errors.Is(err, accounts.ErrLogin), errors.Is(err, accounts.ErrSession):
 				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "account_sign_in_required"})
+			case errors.Is(err, accounts.ErrUsername):
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "account_invalid_username"})
+			case errors.Is(err, accounts.ErrPassword):
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "account_invalid_password"})
+			case errors.Is(err, accounts.ErrUsernameTaken):
+				writeJSON(w, http.StatusConflict, map[string]string{"error": "account_username_taken"})
+			case errors.Is(err, accounts.ErrRecentSignIn):
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "account_recent_sign_in"})
 			case errors.Is(err, accounts.ErrEmail):
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "account_invalid_email"})
 			case errors.Is(err, accounts.ErrRateLimit):
@@ -52,7 +60,7 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 			case errors.Is(err, accounts.ErrAccess):
 				writeJSON(w, http.StatusForbidden, map[string]string{"error": "account_access_denied"})
 			default:
-				slog.Error("account request failed", "error", err)
+				slog.Error("account request failed", "route", r.Pattern)
 				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "account_unavailable"})
 			}
 		})
@@ -104,6 +112,50 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 	register("POST "+authPrefix+"/sign-out", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
 		return map[string]bool{"ok": true}, sessions.SignOut(ctx, bearer(r))
 	})
+	register("GET "+authPrefix+"/settings", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
+		username, err := sessions.PrivateUsername(ctx, bearer(r))
+		return map[string]string{"username": username}, err
+	})
+	type localInput struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+		Client   string `json:"client"`
+		Code     string `json:"code"`
+	}
+	localRoutes := map[string]func(context.Context, string, localInput) (any, error){
+		"register": func(ctx context.Context, _ string, in localInput) (any, error) {
+			return sessions.RegisterLocal(ctx, in.Username, in.Password, in.Client)
+		},
+		"sign-in": func(ctx context.Context, _ string, in localInput) (any, error) {
+			return sessions.SignInLocal(ctx, in.Username, in.Password, in.Client)
+		},
+		"recover": func(ctx context.Context, _ string, in localInput) (any, error) {
+			return map[string]bool{"ok": true}, sessions.RecoverLocal(ctx, in.Username, in.Password, in.Code, in.Client)
+		},
+		"attach": func(ctx context.Context, token string, in localInput) (any, error) {
+			codes, err := sessions.AttachLocal(ctx, token, in.Username, in.Password, in.Client)
+			return map[string][]string{"codes": codes}, err
+		},
+		"codes": func(ctx context.Context, token string, in localInput) (any, error) {
+			codes, err := sessions.RenewRecoveryCodes(ctx, token, in.Password, in.Client)
+			return map[string][]string{"codes": codes}, err
+		},
+	}
+	for path, run := range localRoutes {
+		register("POST "+authPrefix+"/local/"+path, func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+			var in localInput
+			if readPublicationJSON(w, r, &in) != nil {
+				return nil, accounts.ErrLogin
+			}
+			return run(ctx, bearer(r), in)
+		})
+	}
+	register("POST "+authPrefix+"/sign-out-all", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
+		return map[string]bool{"ok": true}, sessions.EndAllSessions(ctx, bearer(r))
+	})
+	register("POST "+authPrefix+"/delete", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
+		return map[string]bool{"ok": true}, sessions.DeleteAccount(ctx, bearer(r))
+	})
 	authenticate := func(r *http.Request) (publication.Actor, int) {
 		actor, err := sessions.Actor(r.Context(), bearer(r))
 		switch {
@@ -112,7 +164,7 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 		case errors.Is(err, accounts.ErrSession):
 			return publication.Actor{}, http.StatusUnauthorized
 		default:
-			slog.Error("publication session lookup failed", "error", err)
+			slog.Error("publication session lookup failed")
 			return publication.Actor{}, http.StatusServiceUnavailable
 		}
 	}

@@ -7,6 +7,7 @@ package httpapi_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/postgres"
@@ -19,9 +20,14 @@ func TestInvitationClaimIsAtomic(t *testing.T) {
 	ctx := t.Context()
 	store := postgres.NewIntake(pool)
 	staff := publication.Actor{ID: "account:editor", Role: publication.Editor}
-	members := []publication.Actor{
-		{ID: "account:first", Role: publication.Member},
-		{ID: "account:second", Role: publication.Member},
+	members := make([]publication.Actor, 2)
+	for i, subject := range []string{"first", "second"} {
+		var accountID string
+		if err := pool.QueryRow(ctx, `INSERT INTO publication_accounts (issuer,subject,role)
+           VALUES ('https://example.org',$1,'member') RETURNING id::text`, subject).Scan(&accountID); err != nil {
+			t.Fatal(err)
+		}
+		members[i] = publication.Actor{ID: "account:" + accountID, Role: publication.Member}
 	}
 	fields := publication.Fields{
 		Name: "Fixture", Description: "A fictional creator.", Languages: []string{"Русский"},
@@ -47,15 +53,9 @@ func TestInvitationClaimIsAtomic(t *testing.T) {
 		t.Fatal(err)
 	}
 	var recipient pgtype.UUID
-	var accountID string
-	if err := pool.QueryRow(ctx, `INSERT INTO publication_accounts (issuer, subject, role)
-		VALUES ('https://example.org','invited-author','member') RETURNING id::text`).Scan(&accountID); err != nil {
+	if err := recipient.Scan(strings.TrimPrefix(members[1].ID, "account:")); err != nil {
 		t.Fatal(err)
 	}
-	if err := recipient.Scan(accountID); err != nil {
-		t.Fatal(err)
-	}
-	members[1].ID = "account:" + accountID
 	old, err := store.InviteToAccount(ctx, staff, id, recipient, fields)
 	if err != nil {
 		t.Fatal(err)

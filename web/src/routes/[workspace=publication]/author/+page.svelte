@@ -6,16 +6,16 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
-  import text from '#lib/i18n/ru.json';
+  import { messages } from '#lib/i18n/index.ts';
   import { page } from '$app/state';
   import DraftFields from '#lib/components/publication/DraftFields.svelte';
-  import { revisionLabels, visibilityLabels } from '#lib/publication.ts';
   import type { PageProps } from './$types';
-  const copy = text.publication.dashboard;
+  const text = $derived(messages(page.data.locale));
+  const copy = $derived(text.publication.dashboard);
   let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>{copy.title} · QueerQueerGo</title></svelte:head>
+<svelte:head><title>{copy.title} · {text.common.brand}</title></svelte:head>
 <h1>{copy.title}</h1>
 {#if data.profiles.length}
   <ul class="profile-requests">
@@ -25,8 +25,8 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
           <span>
             <strong>{profile.revision.fields.name}</strong>
             <span class="request-status">
-              {revisionLabels[profile.revision.state]}
-              {#if profile.visibility !== 'unpublished'} · {visibilityLabels[profile.visibility]}{/if}
+              {text.publication.revision[profile.revision.state]}
+              {#if profile.visibility !== 'unpublished'} · {text.publication.visibility[profile.visibility]}{/if}
             </span>
           </span>
           <span class="request-link">{copy.actions[profile.revision.state]}</span>
@@ -42,9 +42,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <h2 id="draft-heading">{copy.newCard}</h2>
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
   <form class="demo-form" method="POST" action="?/create">
-    <label>Адрес профиля <input name="slug" value={form?.values?.slug ?? ''} required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="demo-creator" /></label>
+    <label>{text.publication.slug} <input name="slug" value={form?.values?.slug ?? ''} required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={text.publication.slugPlaceholder} /></label>
     {#if data.publicationOptions}<DraftFields options={data.publicationOptions} requireLink={page.params.workspace === 'account'} fields={form?.values?.fields} />{/if}
-    <button class="button primary" type="submit">Создать черновик</button>
+    <button class="button primary" type="submit">{text.publication.createDraft}</button>
   </form>
 </section>
 

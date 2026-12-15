@@ -177,6 +177,6 @@ func writePublicationError(w http.ResponseWriter, err error) {
 			return
 		}
 	}
-	slog.Error("publication failed", "error", err)
+	slog.Error("publication failed")
 	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "publication_unavailable"})
 }

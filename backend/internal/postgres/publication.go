@@ -38,6 +38,11 @@ const latestPublication = `
 
 func (s *Publication) Create(ctx context.Context, p publication.Profile) (publication.Profile, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if s.accountOwners {
+			if err := lockMember(ctx, tx, p.OwnerID); err != nil {
+				return err
+			}
+		}
 		return insertPublication(ctx, tx, p)
 	})
 	return p, err

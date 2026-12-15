@@ -22,5 +22,6 @@ COPY --from=backend /out/ /usr/local/bin/
 COPY --from=frontend /src/web/build/ ./build/
 COPY --from=frontend /src/web/package.json ./
 COPY LICENSE ADDITIONAL_TERMS.md AUTHORS.md ./
+COPY backend/internal/accounts/blocklist/LICENSE ./SECLISTS-LICENSE
 USER node
 CMD ["node", "build"]

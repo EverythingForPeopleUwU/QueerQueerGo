@@ -6,17 +6,20 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import { messages } from '#lib/i18n/index.ts';
+  import { page } from '$app/state';
   import { collectionPath } from '#lib/catalog.ts';
   import CreatorResults from '#lib/components/CreatorResults.svelte';
   import type { PageProps } from './$types';
+  const text = $derived(messages(page.data.locale));
 
   let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>{data.collection.title} · QueerQueerGo</title></svelte:head>
+<svelte:head><title>{data.collection.title} · {text.common.brand}</title></svelte:head>
 <section class="subpage" aria-labelledby="collection-title">
-  <a class="back text-link" href="/creauthorix"><span aria-hidden="true">←</span> К каталогу</a>
-  <p class="eyebrow">Подборка редакции</p>
+  <a class="back text-link" href="/creauthorix"><span aria-hidden="true">←</span> {text.common.backToCatalog}</a>
+  <p class="eyebrow">{text.collections.eyebrow}</p>
   <h1 class="page-title" id="collection-title">{data.collection.title}</h1>
   <p class="lead-text">{data.collection.description}</p>
   <CreatorResults creators={data.collection.creators} from={collectionPath} />

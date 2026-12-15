@@ -7,7 +7,7 @@ import { filterKeys, type CatalogResponse } from '#lib/catalog.ts';
 import { getCatalogData } from '#lib/server/api.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
+export const load: PageServerLoad = async ({ fetch, url, locals, setHeaders }) => {
   const query = url.searchParams.get('q')?.trim() ?? '';
   const filters = {
     language: url.searchParams.get('language')?.trim() ?? '',
@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
   if (query) params.set('q', query);
   for (const key of filterKeys) if (filters[key]) params.set(key, filters[key]);
 
-  const catalog = await getCatalogData<CatalogResponse>(fetch, '/api/v1/creators?' + params);
+  const catalog = await getCatalogData<CatalogResponse>({ fetch, locals }, '/api/v1/creators?' + params);
   setHeaders({ 'cache-control': 'no-store' });
   return {
     ...catalog,

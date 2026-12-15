@@ -42,6 +42,7 @@ var (
 type Config struct {
 	Issuer, ClientID, ClientSecret, WebOrigin, EditorACR string
 	Email                                                *EmailConfig
+	LocalKey                                             string
 }
 
 type Service struct {
@@ -51,6 +52,7 @@ type Service struct {
 	oauth             oauth2.Config
 	issuer, editorACR string
 	email             *EmailConfig
+	localKey          string
 }
 
 type Login struct {
@@ -75,8 +77,11 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 	if cfg.Email != nil && (len(cfg.Email.Key) < 32 || cfg.Email.Send == nil) {
 		return nil, errors.New("email sign-in requires QQG_EMAIL_CODE_KEY with at least 32 random characters and a sender")
 	}
+	if cfg.LocalKey != "" && len(cfg.LocalKey) < 32 {
+		return nil, errors.New("local sign-in requires an authentication bridge key of at least 32 characters")
+	}
 	if cfg.Issuer == "" {
-		return &Service{pool: pool, email: cfg.Email}, nil
+		return &Service{pool: pool, email: cfg.Email, localKey: cfg.LocalKey}, nil
 	}
 	if !validIssuer(cfg.Issuer) || cfg.ClientID == "" || cfg.ClientSecret == "" {
 		return nil, errors.New("configure QQG_OIDC_ISSUER, QQG_OIDC_CLIENT_ID and QQG_OIDC_CLIENT_SECRET")
@@ -101,7 +106,7 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 	endpoint.AuthStyle = oauth2.AuthStyleInHeader
 	return &Service{
 		pool: pool, client: client, verifier: provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
-		issuer: cfg.Issuer, editorACR: cfg.EditorACR, email: cfg.Email,
+		issuer: cfg.Issuer, editorACR: cfg.EditorACR, email: cfg.Email, localKey: cfg.LocalKey,
 		oauth: oauth2.Config{
 			ClientID: cfg.ClientID, ClientSecret: cfg.ClientSecret, Endpoint: endpoint,
 			RedirectURL: cfg.WebOrigin + "/auth/callback", Scopes: []string{oidc.ScopeOpenID},
@@ -110,7 +115,7 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 }
 
 func (s *Service) Methods() map[string]bool {
-	return map[string]bool{"google": s.verifier != nil, "email": s.email != nil}
+	return map[string]bool{"google": s.verifier != nil, "email": s.email != nil, "local": s.localKey != ""}
 }
 
 func (s *Service) Start(ctx context.Context) (Login, error) {
@@ -207,13 +212,17 @@ func createSession(ctx context.Context, tx pgx.Tx, issuer, subject string, allow
 	if !allowed(role) {
 		return Session{}, ErrAccess
 	}
+	return issueSession(ctx, tx, account, role, false)
+}
+
+func issueSession(ctx context.Context, tx pgx.Tx, account string, role publication.Role, local bool) (Session, error) {
 	if _, err := tx.Exec(ctx, `DELETE FROM publication_sessions WHERE expires_at <= now()`); err != nil {
 		return Session{}, err
 	}
 	token := secret()
-	_, err = tx.Exec(ctx, `
-		INSERT INTO publication_sessions(token_hash, account_id, role, expires_at)
-		VALUES ($1, $2, $3, $4)`, hash(token), account, role, time.Now().Add(SessionLifetime))
+	_, err := tx.Exec(ctx, `
+		INSERT INTO publication_sessions(token_hash, account_id, role, expires_at, local_auth, authenticated_at)
+		VALUES ($1, $2, $3, $4, $5, now())`, hash(token), account, role, time.Now().Add(SessionLifetime), local)
 	if err != nil {
 		return Session{}, err
 	}
@@ -228,8 +237,11 @@ func (s *Service) Actor(ctx context.Context, token string) (publication.Actor, e
 	err := s.pool.QueryRow(ctx, `
 		SELECT 'account:' || a.id::text, a.role FROM publication_sessions s
 		JOIN publication_accounts a ON a.id=s.account_id AND a.role=s.role
-		WHERE s.token_hash=$1 AND s.expires_at > now() AND ((a.issuer=$2 AND $2<>'') OR (a.issuer=$3 AND $4 AND a.role='member'))`,
-		hash(token), s.issuer, emailIssuer, s.email != nil).Scan(&actor.ID, &actor.Role)
+		WHERE s.token_hash=$1 AND s.expires_at > now() AND (
+            (s.local_auth AND $5 AND a.role IN ('member','author')) OR
+            (NOT s.local_auth AND ((a.issuer=$2 AND $2<>'') OR (a.issuer=$3 AND $4 AND a.role='member')))
+        )`,
+		hash(token), s.issuer, emailIssuer, s.email != nil, s.localKey != "").Scan(&actor.ID, &actor.Role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrSession
 	}

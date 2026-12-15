@@ -3,6 +3,7 @@
 // Made by Arina with love <3
 // Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
+import { messages } from '#lib/i18n/index.ts';
 import { env } from 'node:process';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 
@@ -49,13 +50,13 @@ export async function accountRequest(event: RequestEvent, route: string, body?: 
   if (body) headers['content-type'] = 'application/json';
   return event.fetch(new URL('/api/v1/account/' + route, env.QQG_API_URL ?? 'http://127.0.0.1:8080'), {
     method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined,
-    redirect: 'error', signal: AbortSignal.timeout(10_000)
+    credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(10_000)
   }).catch(() => null);
 }
 
-export async function signInMethods(event: RequestEvent): Promise<{ google: boolean; email: boolean }> {
+export async function signInMethods(event: RequestEvent): Promise<{ google: boolean; email: boolean; local: boolean }> {
   const response = await accountRequest(event, 'methods');
-  if (!response?.ok) return { google: false, email: false };
+  if (!response?.ok) return { google: false, email: false, local: false };
   return response.json();
 }
 
@@ -66,9 +67,9 @@ export async function accountSession(event: RequestEvent): Promise<{ role: Accou
     clearSession(event);
     return null;
   }
-  if (!response?.ok) error(503, 'Вход временно недоступен.');
+  if (!response?.ok) error(503, messages(event.locals.locale).errors.authUnavailable);
   const { role, invitationID } = await response.json();
-  if (role !== 'member' && role !== 'author' && role !== 'editor') error(503, 'Вход временно недоступен.');
+  if (role !== 'member' && role !== 'author' && role !== 'editor') error(503, messages(event.locals.locale).errors.authUnavailable);
   return { role, invitationID };
 }
 
@@ -79,5 +80,5 @@ export async function accountRole(event: RequestEvent) {
 export async function requireAccount(event: RequestEvent, expected: 'author' | 'editor') {
   const role = await accountRole(event);
   if (!role) redirect(303, '/account');
-  if (expected === 'editor' ? role !== 'editor' : role === 'editor') error(403, 'У этого аккаунта нет доступа к разделу.');
+  if (expected === 'editor' ? role !== 'editor' : role === 'editor') error(403, messages(event.locals.locale).errors.forbiddenSection);
 }

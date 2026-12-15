@@ -7,8 +7,8 @@ import type { Collection } from '#lib/catalog.ts';
 import { getCatalogData } from '#lib/server/api.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, setHeaders }) => {
-  const collection = await getCatalogData<Collection>(fetch, '/api/v1/collections/featured', 'Подборка не найдена.');
+export const load: PageServerLoad = async ({ fetch, locals, setHeaders }) => {
+  const collection = await getCatalogData<Collection>({ fetch, locals }, '/api/v1/collections/featured', 'collectionNotFound');
   setHeaders({ 'cache-control': 'no-store' });
   return { collection };
 };

@@ -6,6 +6,8 @@ QueerQueerGo is an open-source catalog for discovering queer creators by topic, 
 
 ## Participation and privacy
 
+All public content on QueerQueerGo can be read without an account. We ask only for the data needed for the action you choose and explain who can see it and how long we keep it. If ReloQueer adds restricted information about local organizations, it may require user verification to protect those organizations. See the [data inventory](docs/data-inventory.md) for the current implementation and outstanding retention decisions.
+
 Joining the catalog is voluntary. Anyone can suggest a creator, and the editorial team can prepare a private draft or send an invitation. A public profile appears only after the creator reviews the exact version and explicitly agrees to publish it. Creators choose the name, description, and public links that represent them. They can update their information and withdraw their consent to appear in the catalog.
 
 Private contact details and account-verification materials stay out of public profiles. We use those details for outreach and those materials for verification. A creator's public presence on another platform does not grant permission to list them in this catalog.
@@ -77,7 +79,9 @@ Leave both demo variables unset for ordinary operation. Sign-in and channel veri
 
 ## Accounts and publication
 
-Run the database setup command before starting the API so it applies the account migrations. To enable Google sign-in, configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
+Run the database setup command before starting the API so it applies the account migrations. Set `QQG_WEB_ORIGIN` and the same `QQG_AUTH_BRIDGE_KEY` in the API and web environments to enable local username and password sign-in. A private username is separate from the public creator name. New accounts and people adding local credentials receive one-time recovery codes. Store them privately. An existing member can add local credentials after a recent sign-in and keep the same account and profile ownership. In account settings, users can replace their recovery codes with their current password, sign out all sessions, or delete a member account after a recent sign-in.
+
+Google and email remain separately configurable. To enable Google sign-in, configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
@@ -125,6 +129,12 @@ Signed-in members can recommend an author using a public profile link, pseudonym
 
 Invitation links expire after seven days and can be replaced or closed. A signed-in recipient can decline or accept. Acceptance creates a private draft owned by that account. Publishing uses the regular review flow with consent for the exact revision and an editor's platform check. Recommendation sources and invitation status are shown in the editorial queue.
 
+## Beta preparation
+
+- [Sign-in and deployment checks](docs/beta-sign-in.md)
+- [Editorial workflow and message drafts](docs/editorial-workflow.md)
+- [Interface copy and translation](docs/interface-copy.md)
+
 ## Checks
 
 Set `QQG_TEST_DATABASE_URL` to a local or test database for the integration tests. The tests create and remove their own schemas. GitHub Actions supplies a separate PostgreSQL service.
@@ -150,6 +160,6 @@ The frontend shows the configured URL in its footer and legal notice. The API al
 
 ### Third-party material
 
-The demo profiles and work are fictional. The demo cover art was generated for the prototype. Font files retain their SIL Open Font License notices. [Nunito](web/static/fonts/OFL.txt) · [Lora](web/static/fonts/Lora-OFL.txt) · [Comfortaa](web/static/fonts/Comfortaa-OFL.txt) · [Shantell Sans](web/static/fonts/Shantell-Sans-OFL.txt)
+The demo profiles and work are fictional. The demo cover art was generated for the prototype. Font files retain their SIL Open Font License notices. [Nunito](web/static/fonts/OFL.txt) · [Lora](web/static/fonts/Lora-OFL.txt) · [Comfortaa](web/static/fonts/Comfortaa-OFL.txt) · [Shantell Sans](web/static/fonts/Shantell-Sans-OFL.txt) · [Google Sans](web/static/fonts/Google-Sans-OFL.txt)
 
-Go and npm dependencies retain their respective upstream licenses. Project notices do not replace third-party notices. Review the licenses and include any notices required by the dependencies when distributing a packaged build.
+The local password blocklist includes [data derived from SecLists](backend/internal/accounts/blocklist/README.md). Go and npm dependencies retain their respective upstream licenses. Project notices do not replace third-party notices. Review the licenses and include any notices required by the dependencies when distributing a packaged build.

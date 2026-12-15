@@ -6,11 +6,13 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
-  import text from '#lib/i18n/ru.json';
+  import { messages } from '#lib/i18n/index.ts';
+  import { page } from '$app/state';
+  const text = $derived(messages(page.data.locale));
 </script>
 
 <svelte:head>
-  <title>{text.reloqueer.title} · QueerQueerGo</title>
+  <title>{text.reloqueer.title} · {text.common.brand}</title>
   <meta name="description" content={text.reloqueer.description} />
 </svelte:head>
 

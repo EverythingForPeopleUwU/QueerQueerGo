@@ -6,7 +6,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
-  import text from '#lib/i18n/ru.json';
+  import { messages } from '#lib/i18n/index.ts';
+  import { page } from '$app/state';
+  const text = $derived(messages(page.data.locale));
   let { url }: { url: string } = $props();
   let copied = $state(false);
 
@@ -20,14 +22,14 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   }
 </script>
 
-<section class="intake-result" aria-label="Ссылка приглашения">
-  <h2>Ссылка приглашения создана</h2>
+<section class="intake-result" aria-label={text.intake.invitationLink}>
+  <h2>{text.intake.linkCreated}</h2>
   <p>{text.intake.deliveryHint}</p>
   <div class="intake-form">
-    <label>Ссылка<input id="invitation-url" readonly value={url} onfocus={(event) => event.currentTarget.select()} /></label>
+    <label>{text.intake.link}<input id="invitation-url" readonly value={url} onfocus={(event) => event.currentTarget.select()} /></label>
   </div>
   <div class="intake-actions">
-    <button class="button" type="button" onclick={copy}>Копировать ссылку</button>
-    <span role="status">{copied ? 'Скопировано' : ''}</span>
+    <button class="button" type="button" onclick={copy}>{text.intake.copyLink}</button>
+    <span role="status">{copied ? text.intake.copied : ''}</span>
   </div>
 </section>

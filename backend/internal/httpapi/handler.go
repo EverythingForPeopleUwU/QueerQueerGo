@@ -112,7 +112,7 @@ func validDatabaseText(value string) bool {
 }
 
 func writeCatalogError(w http.ResponseWriter, err error) {
-	slog.Error("catalog read failed", "error", err)
+	slog.Error("catalog read failed")
 	writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "catalog_unavailable"})
 }
 

@@ -6,22 +6,24 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import { messages } from '#lib/i18n/index.ts';
   import { page } from '$app/state';
   import type { LayoutProps } from './$types';
+  const text = $derived(messages(page.data.locale));
   let { children }: LayoutProps = $props();
 </script>
 
 <div class="demo-page subpage">
   {#if page.params.workspace === 'demo'}
-  <p class="eyebrow">Локальная проверка публикации</p>
-  <nav class="demo-links" aria-label="Тестовые роли">
-    <a class="text-link" href="/demo/author">Автор_ка</a>
-    <a class="text-link" href="/demo/editor">Редакция</a>
-    <a class="text-link" href="/creauthorix">Открыть как гость</a>
+  <p class="eyebrow">{text.publication.demoTitle}</p>
+  <nav class="demo-links" aria-label={text.publication.demoRoles}>
+    <a class="text-link" href="/demo/author">{text.publication.demoAuthor}</a>
+    <a class="text-link" href="/demo/editor">{text.publication.demoEditor}</a>
+    <a class="text-link" href="/creauthorix">{text.publication.demoGuest}</a>
   </nav>
   {:else}
-  <nav class="demo-links" aria-label="Кабинет">
-    <a class="text-link" href="/account">К кабинету</a>
+  <nav class="demo-links" aria-label={text.common.account}>
+    <a class="text-link" href="/account">{text.common.backToAccount}</a>
   </nav>
   {/if}
   {@render children()}

@@ -11,8 +11,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import { catalogRoot, collectionPath } from '#lib/catalog.ts';
-  import text from '#lib/i18n/ru.json';
+  import { messages, locales } from '#lib/i18n/index.ts';
   import type { LayoutProps } from './$types';
+  const text = $derived(messages(page.data.locale));
 
   let { children, data }: LayoutProps = $props();
   let projects: HTMLDetailsElement;
@@ -58,7 +59,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <header class="site-header">
   <div class="platform-wrap header-inner">
     <a class="brand" href="/" aria-current={isHome ? 'page' : undefined}>
-      <span class="wordmark" lang="en">QueerQueerGo <span class="marks">^^</span></span>
+      <span class="wordmark" lang="en">{text.common.brand} <span class="marks">{text.common.wordmark}</span></span>
     </a>
     <nav class="main-nav" aria-label={text.navigation.label}>
       <details class="projects-menu" bind:this={projects}>
@@ -90,9 +91,24 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   {@render children()}
 </main>
 <footer class="wrap site-footer">
-  <p lang="en">{'Made by Arina with love <3'}</p>
+  <p lang="en">{text.footer.attribution}</p>
   <nav class="footer-links" aria-label={text.footer.label}>
     <a href={data.source.url}>{data.source.corresponding ? text.footer.source : text.footer.repository}</a>
     <a href="/legal">{text.footer.license}</a>
-  </nav>
+    </nav>
+  <form class="language-picker" method="POST" action="/language">
+    <label for="site-language">{text.navigation.language}</label>
+    <input type="hidden" name="returnTo" value={page.url.pathname + page.url.search} />
+    <select id="site-language" name="language" value={data.locale}>
+      {#each locales as locale (locale)}
+        <option value={locale} lang={locale}>{messages(locale).navigation.languageName}</option>
+      {/each}
+    </select>
+    <button type="submit" class="button">{text.navigation.applyLanguage}</button>
+  </form>
 </footer>
+
+<style>
+  .language-picker { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+  .language-picker select { min-height: 44px; }
+</style>

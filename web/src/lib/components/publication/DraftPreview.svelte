@@ -6,9 +6,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
-  import text from '#lib/i18n/ru.json';
+  import { facetList, messages, formatMessage } from '#lib/i18n/index.ts';
+  import { page } from '$app/state';
   import type { PublicationFields } from '#lib/publication.ts';
   import Cover from '#lib/components/Cover.svelte';
+  const text = $derived(messages(page.data.locale));
   let { fields }: { fields: PublicationFields } = $props();
 </script>
 
@@ -18,9 +20,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <h3>{fields.name}</h3>
     <p>{fields.description}</p>
     {#if fields.about}<p>{fields.about}</p>{/if}
-    <p class="card-meta"><span>{fields.languages.join(' · ')}</span><span>{fields.topics.join(' · ')}</span></p>
-    {#if fields.link}<p><a class="text-link" href={fields.link} rel="noreferrer">Открыть аккаунт на площадке</a></p>{/if}
+    <p class="card-meta"><span>{facetList(text, 'language', fields.languages)}</span><span>{facetList(text, 'topic', fields.topics)}</span></p>
+    {#if fields.link}<p><a class="text-link" href={fields.link} rel="noreferrer">{text.common.openPlatform}</a></p>{/if}
     {#if fields.selfLabels?.length}<p>{fields.selfLabels.map((label) => text.publication.selfLabels.options[label]).join(' · ')}</p>{/if}
-    {#if fields.platforms.length}<p>Площадки · {fields.platforms.join(' · ')}</p>{/if}
+    {#if fields.platforms.length}<p>{formatMessage(text.publication.previewPlatforms, { platforms: facetList(text, 'platform', fields.platforms) })}</p>{/if}
   </div>
 </div>

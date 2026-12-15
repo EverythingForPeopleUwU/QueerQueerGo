@@ -9,22 +9,24 @@ import type { Creator } from '#lib/catalog.ts';
 import type { PublicationFields, PublicationOptions } from '#lib/publication.ts';
 
 import { getCatalogData } from '#lib/server/api.ts';
-import text from '#lib/i18n/ru.json';
+import { messages } from '#lib/i18n/index.ts';
 import { accountToken } from '#lib/server/accounts.ts';
 
 const prefix = '/api/v1/publication/profiles';
 const loopback = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '::ffff:127.0.0.1']);
 
-const messages: Record<string, string> = {
-  publication_verification_contact_required: text.publication.verification.required,
-  publication_verification_required: 'Подтверди, что площадку проверили для этой версии.',
-  publication_forbidden: 'У этого аккаунта нет доступа к действию.',
-  publication_invalid: 'Проверь поля формы. Для возврата на правку или отклонения укажи причину.',
-  publication_consent_required: 'Подтверди согласие на публикацию этой версии.',
-  publication_conflict: 'Адрес уже занят или версия изменилась. Обнови страницу и попробуй снова.',
-  publication_not_found: 'Профиль не найден.',
-  publication_unavailable: 'Раздел публикации временно недоступен.'
-};
+function errorMessages(text: ReturnType<typeof messages>): Record<string, string> {
+  return {
+    publication_verification_contact_required: text.publication.verification.required,
+    publication_verification_required: text.publication.errors.verificationRequired,
+    publication_forbidden: text.publication.errors.forbidden,
+    publication_invalid: text.publication.errors.invalid,
+    publication_consent_required: text.publication.errors.consentRequired,
+    publication_conflict: text.publication.errors.conflict,
+    publication_not_found: text.publication.errors.notFound,
+    publication_unavailable: text.publication.errors.unavailable
+  };
+}
 
 type Role = 'author' | 'editor';
 type Result<T> = { ok: true; value: T } | { ok: false; status: number; message: string };
@@ -32,7 +34,7 @@ type Result<T> = { ok: true; value: T } | { ok: false; status: number; message: 
 export function localRole(event: RequestEvent, role: Role): string {
   const token = role === 'author' ? env.QQG_DEMO_AUTHOR_TOKEN : env.QQG_DEMO_EDITOR_TOKEN;
   if (!token || !loopback.has(event.url.hostname) || !loopback.has(event.getClientAddress())) {
-    error(404, 'Раздел не найден.');
+    error(404, messages(event.locals.locale).errors.sectionNotFound);
   }
   return token;
 }
@@ -52,7 +54,7 @@ export async function apiRequest<T>(event: RequestEvent, role: Role, suffix = ''
   const data = response ? await response.json().catch(() => null) : null;
   if (workspace === 'account' && response?.status === 401) redirect(303, '/account');
   const status = response && [400, 403, 404, 409, 503].includes(response.status) ? response.status : 503;
-  return { ok: false, status, message: messages[data?.error] ?? messages.publication_unavailable };
+  return { ok: false, status, message: errorMessages(messages(event.locals.locale))[data?.error] ?? messages(event.locals.locale).publication.errors.unavailable };
 }
 
 export async function readPublication<T>(event: RequestEvent, role: Role, suffix = ''): Promise<T> {
@@ -63,7 +65,7 @@ export async function readPublication<T>(event: RequestEvent, role: Role, suffix
 }
 
 export function readPublicationOptions(event: RequestEvent) {
-  return getCatalogData<PublicationOptions>(event.fetch, '/api/v1/publication/options');
+  return getCatalogData<PublicationOptions>(event, '/api/v1/publication/options');
 }
 
 export function readFields(form: FormData): PublicationFields {

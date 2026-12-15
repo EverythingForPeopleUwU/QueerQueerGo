@@ -6,14 +6,19 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
+  import { page } from '$app/state';
+  import { facetLabel, messages } from '#lib/i18n/index.ts';
+  const text = $derived(messages(page.data.locale));
+
   let { label, name, placeholder, options, value = [] }: {
     label: string;
-    name: string;
+    name: 'languages' | 'topics' | 'platforms';
     placeholder: string;
     options: string[];
     value?: string[];
   } = $props();
 
+  const kind = $derived(({ languages: 'language', topics: 'topic', platforms: 'platform' } as const)[name]);
   let updated = $state<string[] | null>(null);
   let selected = $derived(updated ?? value);
   let choices = $derived([...new Set([...options, ...value])]);
@@ -22,7 +27,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <fieldset>
   <legend>{label}</legend>
   <details>
-    <summary>{selected.length ? selected.join(', ') : placeholder}</summary>
+    <summary>{selected.length ? new Intl.ListFormat(page.data.locale).format(selected.map((option) => facetLabel(text, kind, option))) : placeholder}</summary>
     <div class="choices">
       {#each choices as option (option)}
         <label class="choice">
@@ -30,7 +35,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
             onchange={(event) => {
               updated = event.currentTarget.checked ? [...selected, option] : selected.filter((item) => item !== option);
             }} />
-          {option}
+          {facetLabel(text, kind, option)}
         </label>
       {/each}
     </div>

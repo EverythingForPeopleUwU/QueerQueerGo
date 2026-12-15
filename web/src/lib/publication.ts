@@ -4,10 +4,7 @@
 // Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 import type { CatalogResponse, Creator } from './catalog.ts';
-
-export const covers = {
-  culture: 'Культура', games: 'Игры', science: 'Наука', audio: 'Аудио', cinema: 'Кино', travel: 'Путешествия'
-} satisfies Record<Creator['cover'], string>;
+import type { Messages } from './i18n/index.ts';
 
 export type PublicationOptions = CatalogResponse['facets'];
 
@@ -25,23 +22,14 @@ export interface PublicationFields {
   cover: Creator['cover'];
 }
 
-export const revisionLabels = {
-  draft: 'Черновик', submitted: 'На проверке', approved: 'Одобрена', changes_requested: 'На правке',
-  rejected: 'Отклонена', withdrawn: 'Отозвана'
-} as const;
-
-export const visibilityLabels = {
-  unpublished: 'Ожидает публикации', published: 'Опубликован', hidden: 'Скрыт'
-} as const;
-
 export interface PublicationProfile {
   slug: string;
   origin?: 'self' | 'community' | 'editor';
-  visibility: keyof typeof visibilityLabels;
+  visibility: keyof Messages['publication']['visibility'];
   publishedRevision?: number;
   revision: {
     number: number;
-    state: keyof typeof revisionLabels;
+    state: keyof Messages['publication']['revision'];
     fields: PublicationFields;
     consentAt?: string;
     decidedAt?: string;

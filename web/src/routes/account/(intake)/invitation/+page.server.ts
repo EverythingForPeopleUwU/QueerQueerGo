@@ -3,6 +3,7 @@
 // Made by Arina with love <3
 // Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
+import { messages } from '#lib/i18n/index.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { accountRole } from '#lib/server/accounts.ts';
 import { clearInvitation, intakeRequest, inviteCode, rememberInvitation, type IntakeRecord } from '#lib/server/intake.ts';
@@ -22,7 +23,7 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
   open: async (event) => {
     const code = String((await event.request.formData()).get('code') ?? '').trim();
-    if (!rememberInvitation(event, code)) return fail(400, { error: 'Проверь код приглашения.' });
+    if (!rememberInvitation(event, code)) return fail(400, { error: messages(event.locals.locale).errors.invitationCode });
     redirect(303, '/account/invitation');
   },
   respond: async (event) => {

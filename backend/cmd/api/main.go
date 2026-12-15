@@ -53,6 +53,9 @@ func run(ctx context.Context) error {
 		return err
 	}
 	issuer := os.Getenv("QQG_OIDC_ISSUER")
+	if public && issuer != "" && !strings.HasPrefix(issuer, "https://") {
+		return errors.New("public OIDC requires an HTTPS issuer")
+	}
 	var email *accounts.EmailConfig
 	if smtpAddress := os.Getenv("QQG_SMTP_ADDRESS"); smtpAddress != "" {
 		send, err := accounts.NewSMTP(accounts.SMTPConfig{
@@ -64,22 +67,23 @@ func run(ctx context.Context) error {
 		}
 		email = &accounts.EmailConfig{Key: os.Getenv("QQG_EMAIL_CODE_KEY"), Send: send}
 	}
-	if issuer != "" || email != nil {
-		webOrigin := os.Getenv("QQG_WEB_ORIGIN")
+	webOrigin := os.Getenv("QQG_WEB_ORIGIN")
+	bridgeKey := os.Getenv("QQG_AUTH_BRIDGE_KEY")
+	if issuer != "" || email != nil || (bridgeKey != "" && webOrigin != "") {
 		if public && !strings.HasPrefix(webOrigin, "https://") {
 			return errors.New("public sign-in requires an HTTPS QQG_WEB_ORIGIN")
 		}
 		discover, cancel := context.WithTimeout(ctx, 7*time.Second)
 		sessions, err := accounts.New(discover, pool, accounts.Config{
 			Issuer: issuer, ClientID: os.Getenv("QQG_OIDC_CLIENT_ID"), ClientSecret: os.Getenv("QQG_OIDC_CLIENT_SECRET"),
-			WebOrigin: webOrigin, EditorACR: os.Getenv("QQG_OIDC_EDITOR_ACR"), Email: email,
+			WebOrigin: webOrigin, EditorACR: os.Getenv("QQG_OIDC_EDITOR_ACR"), Email: email, LocalKey: bridgeKey,
 		})
 		cancel()
 		if err != nil {
 			return err
 		}
 		if err := httpapi.RegisterAccounts(mux, sessions, publication.NewService(postgres.NewAccountPublication(pool)),
-			postgres.NewIntake(pool), os.Getenv("QQG_AUTH_BRIDGE_KEY")); err != nil {
+			postgres.NewIntake(pool), bridgeKey); err != nil {
 			return err
 		}
 	}

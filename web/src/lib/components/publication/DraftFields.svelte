@@ -6,38 +6,40 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
-  import text from '#lib/i18n/ru.json';
+  import { messages, facetLabel } from '#lib/i18n/index.ts';
+  import { page } from '$app/state';
   import OptionPicker from './OptionPicker.svelte';
-  import { covers, type PublicationFields, type PublicationOptions } from '#lib/publication.ts';
+  import { type PublicationFields, type PublicationOptions } from '#lib/publication.ts';
+  const text = $derived(messages(page.data.locale));
   let { fields, options, requireLink = false, editorialInvitation = false }: {
     fields?: PublicationFields; options: PublicationOptions; requireLink?: boolean; editorialInvitation?: boolean;
   } = $props();
-  const copy = text.publication.verification;
+  const copy = $derived(text.publication.verification);
   let platforms = $derived([...new Set([...options.platforms, ...(fields?.platforms ?? [])])]);
 </script>
 
-<label>Имя или псевдоним<input name="name" value={fields?.name ?? ''} required maxlength="100" /></label>
-<label>Краткое описание<input name="description" value={fields?.description ?? ''} required maxlength="240" /></label>
-<label>О себе<textarea name="about" rows="4" maxlength="3000">{fields?.about ?? ''}</textarea></label>
+<label>{text.common.displayName}<input name="name" value={fields?.name ?? ''} required maxlength="100" /></label>
+<label>{text.publication.fields.shortDescription}<input name="description" value={fields?.description ?? ''} required maxlength="240" /></label>
+<label>{text.publication.fields.about}<textarea name="about" rows="4" maxlength="3000">{fields?.about ?? ''}</textarea></label>
 <div class="demo-fields">
-  <OptionPicker label="Языки контента" name="languages" placeholder="Выбери языки"
+  <OptionPicker label={text.publication.fields.contentLanguages} name="languages" placeholder={text.common.chooseLanguages}
     options={options.languages} value={fields?.languages ?? []} />
-  <OptionPicker label="Темы" name="topics" placeholder="Выбери темы"
+  <OptionPicker label={text.common.topics} name="topics" placeholder={text.publication.fields.chooseTopics}
     options={options.topics} value={fields?.topics ?? []} />
   {#if requireLink}
-    <label>Площадка для проверки
+    <label>{text.publication.fields.verificationPlatform}
       <select name="platforms" required value={fields?.platforms?.[0] ?? ''}>
-        <option value="">Выбери площадку</option>
-        {#each platforms as platform (platform)}<option value={platform}>{platform}</option>{/each}
+        <option value="">{text.publication.fields.choosePlatform}</option>
+        {#each platforms as platform (platform)}<option value={platform}>{facetLabel(text, 'platform', platform)}</option>{/each}
       </select>
     </label>
   {:else}
-    <OptionPicker label="Площадки" name="platforms" placeholder="Выбери площадки"
+    <OptionPicker label={text.common.platforms} name="platforms" placeholder={text.publication.fields.choosePlatforms}
       options={options.platforms} value={fields?.platforms ?? []} />
   {/if}
-  <label>{requireLink ? 'Обложка' : 'Демообложка'}
+  <label>{requireLink ? text.publication.fields.cover : text.publication.fields.demoCover}
     <select name="cover" value={fields?.cover || 'culture'}>
-      {#each Object.entries(covers) as [value, label]}<option {value}>{label}</option>{/each}
+      {#each Object.entries(text.publication.covers) as [value, label]}<option {value}>{label}</option>{/each}
     </select>
   </label>
 </div>

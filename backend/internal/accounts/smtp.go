@@ -80,7 +80,7 @@ func NewSMTP(cfg SMTPConfig) (func(context.Context, string, string) error, error
 		if err != nil {
 			return err
 		}
-		body := "Код входа в QueerQueerGo: " + code + "\r\nКод действует 10 минут.\r\n" +
+		body := "Код входа: " + code + "\r\nКод действует 10 минут.\r\n" +
 			"Если код был запрошен без твоего участия, просто проигнорируй это письмо.\r\n"
 		encoded := base64.StdEncoding.EncodeToString([]byte(body))
 		var lines strings.Builder
@@ -92,7 +92,7 @@ func NewSMTP(cfg SMTPConfig) (func(context.Context, string, string) error, error
 		if _, err := fmt.Fprintf(writer, "From: %s\r\nTo: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\n"+
 			"Subject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n"+
 			"Content-Transfer-Encoding: base64\r\n\r\n%s", from, to, time.Now().UTC().Format(time.RFC1123Z),
-			secret(), from[strings.LastIndexByte(from, '@')+1:], mime.BEncoding.Encode("UTF-8", "Код входа в QueerQueerGo"),
+			secret(), from[strings.LastIndexByte(from, '@')+1:], mime.BEncoding.Encode("UTF-8", "Код входа"),
 			lines.String()); err != nil {
 			return err
 		}

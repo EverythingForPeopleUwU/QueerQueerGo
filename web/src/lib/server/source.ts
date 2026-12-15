@@ -5,13 +5,13 @@
 
 import { env } from 'node:process';
 
-const repository = 'https://github.com/EverythingForPeopleUwU/QueerQueerGo';
+export const projectRepository = 'https://github.com/EverythingForPeopleUwU/QueerQueerGo';
 
 export function sourceOffer(): { url: string; corresponding: boolean } {
   const configured = env.QQG_SOURCE_URL?.trim();
   if (!configured) {
     if (env.QQG_PUBLIC_DEPLOYMENT === '1') throw new Error('Set QQG_SOURCE_URL for a public deployment.');
-    return { url: repository, corresponding: false };
+    return { url: projectRepository, corresponding: false };
   }
   let url: URL;
   try {

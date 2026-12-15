@@ -8,13 +8,14 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <script lang="ts">
   import { page } from '$app/state';
   import { catalogPath, catalogRoot, collectionPath, filterKeys, type FilterKey } from '#lib/catalog.ts';
-  import text from '#lib/i18n/ru.json';
+  import { messages, formatCount, formatMessage, facetLabel } from '#lib/i18n/index.ts';
   import CreatorResults from '#lib/components/CreatorResults.svelte';
   import type { PageProps } from './$types';
+  const text = $derived(messages(page.data.locale));
 
   let { data }: PageProps = $props();
   let filtersOpen = $state(false);
-  const copy = text.catalog;
+  const copy = $derived(text.catalog);
   const facetNames = { language: 'languages', topic: 'topics', platform: 'platforms' } as const;
   const activeFilters = $derived(filterKeys.filter((key) => !!data.filters[key]));
 
@@ -33,7 +34,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 </script>
 
 <svelte:head>
-  <title>{text.catalog.title} · QueerQueerGo</title>
+  <title>{text.catalog.title} · {text.common.brand}</title>
   <meta name="description" content={text.catalog.description} />
 </svelte:head>
 
@@ -59,7 +60,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <div class="catalog-bar">
     <div class="results-title">
       <h2 id="results-title">{data.query || activeFilters.length ? copy.searchResults : copy.allCreators}</h2>
-      <span class="result-count" aria-live="polite">{copy.resultCount.replace('{count}', String(data.creators.length))}</span>
+      <span class="result-count" aria-live="polite">{formatCount(page.data.locale, copy.resultCount, data.creators.length)}</span>
     </div>
     <div class="controls">
       <button class="button filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filters" onclick={() => (filtersOpen = !filtersOpen)}>
@@ -88,10 +89,10 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
           <select name={key} value={data.filters[key]}>
             <option value="">{copy.allOptions}</option>
             {#if data.filters[key] && !data.facets[facetNames[key]].includes(data.filters[key])}
-              <option value={data.filters[key]}>{data.filters[key]}</option>
+              <option value={data.filters[key]}>{facetLabel(text, key, data.filters[key])}</option>
             {/if}
             {#each data.facets[facetNames[key]] as option (option)}
-              <option value={option}>{option}</option>
+              <option value={option}>{facetLabel(text, key, option)}</option>
             {/each}
           </select>
         </label>
@@ -102,7 +103,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   {#if activeFilters.length}
     <div class="chips">
       {#each activeFilters as key}
-        <a class="button" aria-label={copy.removeFilter.replace('{name}', () => data.filters[key])} href={clearCriteria([key])}>{data.filters[key]} ×</a>
+        <a class="button" aria-label={formatMessage(copy.removeFilter, { name: facetLabel(text, key, data.filters[key]) })} href={clearCriteria([key])}>{facetLabel(text, key, data.filters[key])} ×</a>
       {/each}
       <a class="text-link" href={clearCriteria(filterKeys)}>{copy.resetFilters}</a>
     </div>

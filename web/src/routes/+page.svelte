@@ -7,18 +7,20 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 <script lang="ts">
   import { catalogRoot } from '#lib/catalog.ts';
-  import text from '#lib/i18n/ru.json';
+  import { messages } from '#lib/i18n/index.ts';
+  import { page } from '$app/state';
+  const text = $derived(messages(page.data.locale));
 </script>
 
 <svelte:head>
-  <title>QueerQueerGo ^^</title>
+  <title>{text.common.brand} {text.common.wordmark}</title>
   <meta name="description" content={text.home.description} />
 </svelte:head>
 
 <section class="home-hero" aria-labelledby="home-title">
   <div class="platform-wrap hero-inner">
     <div class="hero-copy">
-      <h1 id="home-title" lang="en">
+      <h1 id="home-title" lang={text.home.greetingLanguage}>
         <span>{text.home.greeting}</span>
         <span>{text.home.place} <small>{text.home.smile}</small></span>
       </h1>

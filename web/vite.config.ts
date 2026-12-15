@@ -7,4 +7,18 @@ import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
-export default defineConfig({ plugins: [sveltekit({ adapter: adapter() })] });
+export default defineConfig(({ command }) => ({
+  plugins: [sveltekit({
+    adapter: adapter(),
+    csp: command === 'build' ? {
+      directives: {
+        'default-src': ['self'],
+        'style-src': ['self', 'unsafe-inline'],
+        'object-src': ['none'],
+        'frame-src': ['none'],
+        'frame-ancestors': ['none'],
+        'base-uri': ['self']
+      }
+    } : undefined
+  })]
+}));

@@ -8,11 +8,13 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <script lang="ts">
   import { tick } from 'svelte';
   import { creatorPath, type Creator } from '#lib/catalog.ts';
-  import text from '#lib/i18n/ru.json';
+  import { facetList, messages } from '#lib/i18n/index.ts';
+  import { page } from '$app/state';
   import Cover from '#lib/components/Cover.svelte';
+  const text = $derived(messages(page.data.locale));
 
   let { creators, from, list = false }: { creators: Creator[]; from: string; list?: boolean } = $props();
-  const copy = text.catalog.preview;
+  const copy = $derived(text.catalog.preview);
   let selected = $state<Creator>();
   let dialog: HTMLDialogElement;
   let opener: HTMLButtonElement | null = null;
@@ -55,8 +57,8 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 {#snippet metadata(creator: Creator)}
   <span class="card-meta">
-    {#if creator.topics.length}<span class="topic">{creator.topics.join(' · ')}</span>{/if}
-    {#if creator.languages.length}<span>{creator.languages.join(' · ')}</span>{/if}
+    {#if creator.topics.length}<span class="topic">{facetList(text, 'topic', creator.topics)}</span>{/if}
+    {#if creator.languages.length}<span>{facetList(text, 'language', creator.languages)}</span>{/if}
   </span>
 {/snippet}
 

@@ -54,6 +54,15 @@ func scanIntake(row pgx.Row) (IntakeRecord, error) {
 	return record, intakeError(err)
 }
 
+func lockMember(ctx context.Context, tx pgx.Tx, actor string) error {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT id::text FROM publication_accounts WHERE id::text=$1 AND role IN ('member','author') FOR SHARE`, strings.TrimPrefix(actor, "account:")).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return publication.ErrForbidden
+	}
+	return err
+}
+
 func (s *Intake) Suggest(ctx context.Context, actor publication.Actor, fields publication.Fields) error {
 	if !member(actor) {
 		return publication.ErrForbidden
@@ -74,6 +83,9 @@ func (s *Intake) Suggest(ctx context.Context, actor publication.Actor, fields pu
 		}
 	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := lockMember(ctx, tx, actor.ID); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, actor.ID); err != nil {
 			return err
 		}
@@ -130,31 +142,35 @@ func (s *Intake) InviteToAccount(ctx context.Context, actor publication.Actor, i
 	if !recipient.Valid {
 		return Invitation{}, publication.ErrInvalid
 	}
-	var eligible bool
-	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM publication_accounts WHERE id=$1 AND role IN ('member','author'))`, recipient).Scan(&eligible); err != nil {
-		return Invitation{}, err
-	}
-	if !eligible {
-		return Invitation{}, ErrIntakeRecipient
-	}
 	var secret [32]byte
 	rand.Read(secret[:])
 	code := base64.RawURLEncoding.EncodeToString(secret[:])
 	digest := sha256.Sum256([]byte(code))
 	expires := time.Now().UTC().Add(7 * 24 * time.Hour)
-	if !id.Valid {
-		_, err = s.pool.Exec(ctx, `INSERT INTO creator_intake
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var account string
+		err := tx.QueryRow(ctx, `SELECT id::text FROM publication_accounts WHERE id=$1 AND role IN ('member','author') FOR SHARE`, recipient).Scan(&account)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrIntakeRecipient
+		}
+		if err != nil {
+			return err
+		}
+		if !id.Valid {
+			_, err = tx.Exec(ctx, `INSERT INTO creator_intake
 			(origin,state,fields,link_key,submitted_by,token_hash,expires_at,recipient_id)
 			VALUES ('editor','invited',$1,$2,$3,$4,$5,$6)`, fields, key, actor.ID, digest[:], expires, recipient)
-	} else {
-		var result pgconn.CommandTag
-		result, err = s.pool.Exec(ctx, `UPDATE creator_intake SET state='invited', fields=$2,
+		} else {
+			var result pgconn.CommandTag
+			result, err = tx.Exec(ctx, `UPDATE creator_intake SET state='invited', fields=$2,
 			link_key=$3, token_hash=$4, expires_at=$5, recipient_id=$6 WHERE id=$1 AND state IN ('suggested','invited')`,
-			id, fields, key, digest[:], expires, recipient)
-		if err == nil && result.RowsAffected() == 0 {
-			err = publication.ErrNotFound
+				id, fields, key, digest[:], expires, recipient)
+			if err == nil && result.RowsAffected() == 0 {
+				err = publication.ErrNotFound
+			}
 		}
-	}
+		return err
+	})
 	return Invitation{Code: code, ExpiresAt: expires}, intakeError(err)
 }
 
@@ -194,6 +210,9 @@ func (s *Intake) Respond(ctx context.Context, actor publication.Actor, code stri
 	digest := sha256.Sum256([]byte(code))
 	var slug string
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := lockMember(ctx, tx, actor.ID); err != nil {
+			return err
+		}
 		record, err := scanIntake(tx.QueryRow(ctx, `SELECT `+intakeColumns+` FROM creator_intake
 			WHERE token_hash=$1 AND expires_at > now()
 		  AND ('account:' || recipient_id::text = $2 OR (recipient_id IS NULL AND state='claimed' AND claimed_by=$2))
