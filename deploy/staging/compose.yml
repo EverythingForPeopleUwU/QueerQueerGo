@@ -62,7 +62,7 @@ services:
       QQG_AUTH_BRIDGE_KEY: ${QQG_AUTH_BRIDGE_KEY:-}
       QQG_SOURCE_URL: ${QQG_SOURCE_URL:-}
     ports:
-      - "127.0.0.1:5173:3000"
+      - "127.0.0.1:${QQG_STAGING_PORT:-5173}:3000"
     depends_on:
       api:
         condition: service_healthy
