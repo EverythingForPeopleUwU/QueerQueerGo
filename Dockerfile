@@ -8,18 +8,19 @@ RUN CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /out/qqg-api ./cmd/api &
     CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /out/qqg-access ./cmd/access
 
 FROM node:24-bookworm-slim AS frontend
-WORKDIR /src
+WORKDIR /src/web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
+COPY LICENSE ADDITIONAL_TERMS.md /src/
 RUN npm run build
 
 FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=backend /out/ /usr/local/bin/
-COPY --from=frontend /src/build/ ./build/
-COPY --from=frontend /src/package.json ./
+COPY --from=frontend /src/web/build/ ./build/
+COPY --from=frontend /src/web/package.json ./
 COPY LICENSE ADDITIONAL_TERMS.md AUTHORS.md ./
 USER node
 CMD ["node", "build"]
