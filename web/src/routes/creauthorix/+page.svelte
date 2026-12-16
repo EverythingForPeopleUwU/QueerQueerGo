@@ -117,20 +117,22 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       </nav>
     </div>
   </div>
-  {#if data.creators.length}
-    <CreatorResults creators={data.creators} list={data.view === 'list'} from={catalogPath(page.url.searchParams)} />
-  {:else if data.query || activeFilters.length}
-    <div class="empty">
-      <h3>{copy.noResults}</h3>
-      <p>{copy.noResultsHint}</p>
-      {#if data.query}
-        <a class="button" href={clearCriteria(['q', ...filterKeys])}>{copy.resetSearch}</a>
-      {/if}
-    </div>
-  {:else}
-    <div class="empty">
-      <h3>{copy.emptyCatalog}</h3>
-      <p>{copy.emptyCatalogHint}</p>
-    </div>
-  {/if}
+  <div data-motion-results>
+    {#if data.creators.length}
+      <CreatorResults creators={data.creators} list={data.view === 'list'} from={catalogPath(page.url.searchParams)} />
+    {:else if data.query || activeFilters.length}
+      <div class="empty">
+        <h3>{copy.noResults}</h3>
+        <p>{copy.noResultsHint}</p>
+        {#if data.query}
+          <a class="button" href={clearCriteria(['q', ...filterKeys])}>{copy.resetSearch}</a>
+        {/if}
+      </div>
+    {:else}
+      <div class="empty">
+        <h3>{copy.emptyCatalog}</h3>
+        <p>{copy.emptyCatalogHint}</p>
+      </div>
+    {/if}
+  </div>
 </section>

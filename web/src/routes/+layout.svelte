@@ -21,6 +21,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   let projectsToggle: HTMLElement;
   const themes = ['system', 'dark', 'light'] as const;
   let theme = $state<(typeof themes)[number]>('system');
+  let themeChanged = $state(false);
+  let main: HTMLElement;
+  let reveal: Animation | undefined;
   const nextTheme = $derived(themes[(themes.indexOf(theme) + 1) % themes.length]);
   const themeLabel = $derived(formatMessage(text.navigation.themeCycle, { current: text.navigation[theme], next: text.navigation[nextTheme] }));
   let mobileOpen = $state(false);
@@ -34,9 +37,26 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     ready = true;
   });
 
-  afterNavigate(() => { projects.open = false; mobileOpen = false; });
+  afterNavigate(({ from, to }) => {
+    projects.open = false;
+    mobileOpen = false;
+
+    if (!from || !to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const target = from.url.pathname !== to.url.pathname
+      ? main
+      : from.url.search !== to.url.search
+        ? main.querySelector('[data-motion-results]')
+        : null;
+
+    if (target) {
+      reveal?.cancel();
+      reveal = target.animate([{ opacity: 0.76 }, { opacity: 1 }], { duration: 170, easing: 'ease-out' });
+    }
+  });
 
   function cycleTheme() {
+    themeChanged = true;
     theme = nextTheme;
     document.documentElement.dataset.theme = theme;
     try {
@@ -47,10 +67,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   }
 
   function dismissProjects(event: MouseEvent) {
-    if (projects.open && event.target instanceof Node && !projects.contains(event.target)) {
-      projects.open = false;
-    }
-    if (mobileOpen && event.target instanceof Node && !navigation.contains(event.target) && !mobileToggle.contains(event.target)) mobileOpen = false;
+    const path = event.composedPath();
+    if (projects.open && !path.includes(projects)) projects.open = false;
+    if (mobileOpen && !path.includes(navigation) && !path.includes(mobileToggle)) mobileOpen = false;
   }
 
   function handleEscape(event: KeyboardEvent) {
@@ -101,13 +120,13 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
         </select>
         <button type="submit" class="button" hidden={ready}>{text.navigation.applyLanguage}</button>
       </form>
-      <button class="theme-cycle" type="button" hidden={!ready} aria-label={themeLabel} title={themeLabel} onclick={cycleTheme}>
-        <ThemeIcon {theme} />
+      <button class="theme-cycle" class:has-changed={themeChanged} type="button" hidden={!ready} aria-label={themeLabel} title={themeLabel} onclick={cycleTheme}>
+        {#key theme}<ThemeIcon {theme} />{/key}
       </button>
     </nav>
   </div>
 </header>
-<main class:wrap={!isHome} id="main" tabindex="-1">
+<main bind:this={main} class:wrap={!isHome} id="main" tabindex="-1">
   {@render children()}
 </main>
 <footer class="wrap site-footer">

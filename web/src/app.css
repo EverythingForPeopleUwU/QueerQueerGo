@@ -124,10 +124,21 @@ h1,h2,h3,p,figure { margin:0; }
 h1,h2,.work-display { font-family:var(--display);font-weight:550;letter-spacing:-.048em;line-height:1.08; }
 h1 { font-size:clamp(2.2rem,5.2vw,4.15rem); }
 h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
-.intro { display:grid;gap:1.25rem;padding:clamp(1.25rem,4vw,3rem) 0 .5rem;background:radial-gradient(ellipse 65% 105% at 100% 0%,var(--accent-haze),transparent 72%); }
+.intro { position:relative;isolation:isolate;display:grid;gap:1.25rem;padding:clamp(1.25rem,4vw,3rem) 0 .5rem; }
+.intro::before {
+  content:'';
+  position:absolute;
+  inset:0 0 auto;
+  height:100%;
+  z-index:-1;
+  pointer-events:none;
+  background:radial-gradient(ellipse 32% 47% at 67% 48%,var(--accent-haze),color-mix(in srgb,var(--accent-haze) 35%,transparent) 44%,transparent 100%) no-repeat;
+}
 .intro p { color:var(--muted);margin-top:8px;font-size:1.04rem; }
 .search { display:flex;align-items:center;gap:6px;border:1px solid var(--field-line);border-radius:13px;padding:4px 4px 4px 14px;background:var(--white); }
 .search input { border:0;background:transparent;min-width:0;flex:1;min-height:41px;padding-inline:2px; }
+.search:has(input[type='search']:focus) { border-color:transparent;outline:2px solid var(--focus);outline-offset:-1px; }
+.search input[type='search']:focus { outline:none; }
 .search input::placeholder { color:var(--muted);opacity:1; }
 .button { display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:44px;padding:9px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;background:var(--white);font-weight:800;line-height:1.25; }
 .button:hover { background:var(--blush); }
@@ -211,13 +222,16 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
 .teaser { border-top:1px solid var(--line);padding-top:9px;color:var(--muted); }
 @media (prefers-reduced-motion:no-preference) {
   :root { --motion-quick:140ms;--motion-enter:190ms;--motion-ease:cubic-bezier(.2,.7,.3,1); }
-  .button,.switch a,.theme-cycle,.project-controls button,.project-picker button,.filter-toggle,.projects-panel a {
+  .button,.switch a,.theme-cycle,.project-controls button,.project-picker button,.filter-toggle,.projects-panel a,.language-picker select,.card-name,.collection-entry a,.search {
     transition:background-color var(--motion-quick) ease-out,border-color var(--motion-quick) ease-out,color var(--motion-quick) ease-out,transform var(--motion-quick) var(--motion-ease);
   }
-  .button:active,.switch a:active,.project-controls button:active,.project-picker button:active { transform:translateY(1px); }
+  .button:active,.switch a:active,.theme-cycle:active,.project-controls button:active,.project-picker button:active { transform:translateY(1px); }
   .project-feature.has-interacted .project-slide.is-current { animation:project-enter var(--motion-enter) var(--motion-ease) both; }
   .project-dots span { transition:background-color var(--motion-quick) ease-out,transform var(--motion-enter) var(--motion-ease); }
   .projects-menu[open] > .projects-panel,.main-nav.ready.mobileOpen,.filters:not([hidden]),.preview[open] { animation:panel-enter var(--motion-enter) var(--motion-ease) both; }
+  .theme-cycle.has-changed svg { animation:theme-icon-enter var(--motion-quick) var(--motion-ease) both; }
+  .collection-entry a > [aria-hidden='true'] { transition:translate var(--motion-quick) var(--motion-ease); }
+  .collection-entry a:is(:hover,:focus-visible) > [aria-hidden='true'] { translate:3px 0; }
   .preview[open]::backdrop { animation:backdrop-enter var(--motion-enter) ease-out both; }
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
@@ -231,6 +245,10 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
 @keyframes panel-enter {
   from { opacity:0;translate:0 4px; }
   to { opacity:1;translate:0 0; }
+}
+@keyframes theme-icon-enter {
+  from { opacity:.45;scale:.9; }
+  to { opacity:1;scale:1; }
 }
 @keyframes backdrop-enter {
   from { opacity:0; }
@@ -335,6 +353,7 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
 .search-row .filter-toggle svg,.search-icon { width:20px;height:20px; }
 .search-icon { display:none; }
 .collection-entry a { display:grid;grid-template-columns:clamp(68px,16vw,132px) minmax(0,1fr) auto;align-items:center;gap:clamp(.6rem,2vw,1.1rem);padding:.45rem .85rem .45rem .45rem;border-radius:12px;background:var(--blush); }
+.collection-entry a:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--blush) 91%,var(--plum)); }
 .collection-entry a:hover strong { text-decoration:underline;text-underline-offset:.18em; }
 .collection-entry small,.collection-entry strong { display:block; }
 .collection-entry .cover { aspect-ratio:2;border-radius:8px; }
