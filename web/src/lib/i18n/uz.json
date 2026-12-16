@@ -313,14 +313,14 @@
     "label": "Litsenziya va manba kodi",
     "source": "Shu versiyaning manba kodi",
     "repository": "Loyiha repozitoriysi",
-    "license": "Tamoyillar, maʼlumotlar va litsenziya"
+    "license": "Missiya, maʼlumotlar va litsenziya"
   },
   "legal": {
     "contents": "Bu sahifada",
-    "contentsPrinciples": "Tamoyillar",
+    "contentsMission": "Missiya",
     "contentsData": "Maʼlumotlar",
     "contentsLicense": "Litsenziya",
-    "title": "Tamoyillar, maʼlumotlar va litsenziya",
+    "title": "Missiya, maʼlumotlar va litsenziya",
     "contact": "Tahririyatga yozish",
     "bugs": "Sayt xatosini bildirish",
     "bugsHint": "Xatolar trekeri ochiq. Kartalar yoki shaxsiy maʼlumotlar haqida tahririyatga bevosita yozing.",

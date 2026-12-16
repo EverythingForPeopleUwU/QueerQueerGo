@@ -18,7 +18,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     const [heading, ...body] = documents[`/src/lib/legal/${locale}/${name}.txt`].trimEnd().split('\n');
     return { heading, body: body.join('\n').replace(/^\n/, '') };
   }
-  const principles = $derived(section(page.data.locale, 'principles'));
+  const mission = $derived(section(page.data.locale, 'mission'));
   const policy = $derived(section(page.data.locale, 'data'));
   const license = $derived(section(page.data.locale, 'license'));
 </script>
@@ -33,16 +33,16 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <nav class="legal-contents" aria-label={copy.contents}>
       <p>{copy.contents}</p>
       <ul>
-        <li><a href="#principles">{copy.contentsPrinciples}</a></li>
+        <li><a href="#mission">{copy.contentsMission}</a></li>
         <li><a href="#data">{copy.contentsData}</a></li>
         <li><a href="#license">{copy.contentsLicense}</a></li>
       </ul>
     </nav>
 
     <div class="legal-copy">
-      <section aria-labelledby="principles">
-        <h2 id="principles">{principles.heading}</h2>
-        <div class="legal-prose">{principles.body}</div>
+      <section id="principles" aria-labelledby="mission">
+        <h2 id="mission">{mission.heading}</h2>
+        <div class="legal-prose">{mission.body}</div>
         <div class="legal-contact">
           {#if data.editorialEmail}<a class="text-link" href={'mailto:' + data.editorialEmail}>{copy.contact}</a>{/if}
           <a class="text-link" href={data.bugTracker}>{copy.bugs}</a>

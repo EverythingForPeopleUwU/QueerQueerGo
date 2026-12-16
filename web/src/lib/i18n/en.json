@@ -313,14 +313,14 @@
     "label": "License and source code",
     "source": "Source code for this version",
     "repository": "Project repository",
-    "license": "Principles, data and licensing"
+    "license": "Mission, data and licensing"
   },
   "legal": {
     "contents": "On this page",
-    "contentsPrinciples": "Principles",
+    "contentsMission": "Mission",
     "contentsData": "Data",
     "contentsLicense": "License",
-    "title": "Principles, data and licensing",
+    "title": "Mission, data and licensing",
     "contact": "Contact the editorial team",
     "bugs": "Report a site bug",
     "bugsHint": "The bug tracker is public. Send questions about profiles or personal data directly to the editorial team.",
