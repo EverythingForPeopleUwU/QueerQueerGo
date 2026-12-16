@@ -1,0 +1,10 @@
+[Unit]
+Description=Apply the tested QueerQueerGo staging image
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/queerqueergo/staging
+ExecStart=/opt/queerqueergo/staging/update.sh

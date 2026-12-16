@@ -1,0 +1,7 @@
+Katalog qanday maʼlumotlardan foydalanadi
+
+Login orqali kirishda maxfiy login, parol xeshi va tiklash kodlari xeshlari saqlanadi. Email manzili email orqali kirish uchun ishlatiladi. Google orqali kirish Google identifikatoridan foydalanadi.
+
+Tahririyat arizalar, tavsiyalar, tekshiruvga yuborilgan qoralamalar va aloqa maʼlumotlarini ko'radi. Katalog tashrifchilari eʼlon qilingan kartani, jumladan tanlangan ism, tavsif va ochiq havolani ko'radi.
+
+Eʼlon qilingan kartangizni kabinetda yashira olasiz. Maʼlumotni tuzatish, o'chirish yoki rozilikni qaytarib olish uchun tahririyatga yozing.

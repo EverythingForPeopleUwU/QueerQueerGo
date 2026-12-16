@@ -1,0 +1,8 @@
+/web/node_modules/
+/web/.svelte-kit/
+/web/build/
+/web/.env
+/web/.env.*
+!/web/.env.example
+/backend/bin/
+.DS_Store

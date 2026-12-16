@@ -1,0 +1,6 @@
+.env
+api.env
+web.env
+.running-image*
+.update.lock
+.approved-image

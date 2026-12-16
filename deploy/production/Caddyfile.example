@@ -1,0 +1,16 @@
+# Merge this global logging block into the existing Caddy configuration.
+{
+	log {
+		level WARN
+		format filter {
+			request delete
+		}
+	}
+}
+
+queerqueergo.com {
+	# Keep request access logging disabled for this site.
+	reverse_proxy 127.0.0.1:5180 {
+		header_up X-QQG-Client-IP {remote_host}
+	}
+}

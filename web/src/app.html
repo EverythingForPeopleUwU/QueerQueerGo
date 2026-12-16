@@ -1,0 +1,26 @@
+<!doctype html>
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Copyright (c) 2026 Arina, for original material owned by Arina.
+Made by Arina with love <3
+Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
+-->
+
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script nonce="%sveltekit.nonce%">
+      try {
+        const theme = localStorage.getItem('qqg-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {
+        // Use the system theme if browser storage is disabled.
+      }
+    </script>
+    %sveltekit.head%
+  </head>
+  <body>
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>
