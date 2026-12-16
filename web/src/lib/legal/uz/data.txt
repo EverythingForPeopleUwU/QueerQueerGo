@@ -5,3 +5,5 @@ Login orqali kirishda maxfiy login, parol xeshi va tiklash kodlari xeshlari saql
 Tahririyat arizalar, tavsiyalar, tekshiruvga yuborilgan qoralamalar va aloqa maʼlumotlarini ko'radi. Katalog tashrifchilari eʼlon qilingan kartani, jumladan tanlangan ism, tavsif va ochiq havolani ko'radi.
 
 Eʼlon qilingan kartangizni kabinetda yashira olasiz. Maʼlumotni tuzatish, o'chirish yoki rozilikni qaytarib olish uchun tahririyatga yozing.
+
+Ochiq saytda Google orqali kirish tahririyatga kirish uchun ishlatiladi. QueerQueerGo Google hisobi identifikatorini va Google taqdim etsa, ko‘p bosqichli tasdiqlashni tekshirish uchun kirish usuli haqidagi maʼlumotni oladi. Identifikator Google hisobini tahririyat roli bilan bog‘laydi. Kirish usuli haqidagi maʼlumot kirishni tekshirishda ishlatiladi. Google identifikatori va autentifikatsiya maʼlumotlari katalogda ko‘rsatilmaydi.

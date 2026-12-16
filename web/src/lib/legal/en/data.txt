@@ -5,3 +5,5 @@ Username sign-in stores your private username, a password hash and recovery-code
 The editorial team can see submissions, suggestions, drafts sent for review and verification contact details. Catalog visitors can see the published profile, including the chosen name, description and public link.
 
 You can hide your published profile from your account. Contact the editorial team to correct or delete data or withdraw consent.
+
+Google sign-in on the public site is used for editorial access. QueerQueerGo receives a Google Account identifier and, when supplied by Google, information about the sign-in method to verify multi-factor authentication. The identifier links the Google Account to its editorial role. Sign-in method information is used during sign-in verification. The Google identifier and authentication information are not displayed in the catalog.
