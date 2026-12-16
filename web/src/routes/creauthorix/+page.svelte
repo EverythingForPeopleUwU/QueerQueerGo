@@ -9,6 +9,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { page } from '$app/state';
   import { catalogPath, catalogRoot, collectionPath, filterKeys, type FilterKey } from '#lib/catalog.ts';
   import { messages, formatCount, formatMessage, facetLabel } from '#lib/i18n/index.ts';
+  import Cover from '#lib/components/Cover.svelte';
   import CreatorResults from '#lib/components/CreatorResults.svelte';
   import type { PageProps } from './$types';
   const text = $derived(messages(page.data.locale));
@@ -43,42 +44,29 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <h1>{text.catalog.title}</h1>
     <p>{copy.intro}</p>
   </div>
-  {#key data.query}
-    <form class="search" role="search" method="GET" action={catalogRoot}>
-      <label class="sr-only" for="catalog-query">{copy.searchHint}</label>
-      <input id="catalog-query" name="q" type="search" maxlength="120" placeholder={copy.searchPlaceholder} value={data.query} />
-      {#if data.view === 'list'}<input type="hidden" name="view" value="list" />{/if}
-      {#each activeFilters as key}
-        <input type="hidden" name={key} value={data.filters[key]} />
-      {/each}
-      <button class="button primary" type="submit">{copy.search}</button>
-    </form>
-  {/key}
+  <div class="search-row">
+    {#key data.query}
+      <form class="search" role="search" method="GET" action={catalogRoot}>
+        <label class="sr-only" for="catalog-query">{copy.searchHint}</label>
+        <input id="catalog-query" name="q" type="search" maxlength="120" placeholder={copy.searchPlaceholder} value={data.query} />
+        {#if data.view === 'list'}<input type="hidden" name="view" value="list" />{/if}
+        {#each activeFilters as key}
+          <input type="hidden" name={key} value={data.filters[key]} />
+        {/each}
+        <button class="button primary" type="submit" aria-label={copy.search}>
+          <span class="search-label">{copy.search}</span>
+          <svg viewBox="0 0 24 24" class="search-icon" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg>
+        </button>
+      </form>
+    {/key}
+    <button class="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filters" onclick={() => (filtersOpen = !filtersOpen)}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M8 4v4m8 2v4m-7 2v4"/></svg>
+      {copy.filterToggle}{#if activeFilters.length} <span>{activeFilters.length}</span>{/if}
+    </button>
+  </div>
 </div>
 
 <section class="catalog" aria-labelledby="results-title">
-  <div class="catalog-bar">
-    <div class="results-title">
-      <h2 id="results-title">{data.query || activeFilters.length ? copy.searchResults : copy.allCreators}</h2>
-      <span class="result-count" aria-live="polite">{formatCount(page.data.locale, copy.resultCount, data.creators.length)}</span>
-    </div>
-    <div class="controls">
-      <button class="button filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filters" onclick={() => (filtersOpen = !filtersOpen)}>
-        {copy.filterToggle}{#if activeFilters.length} <span>{activeFilters.length}</span>{/if}
-      </button>
-      <nav class="switch" aria-label={copy.viewLabel}>
-        <a href={pathForView('cards')} aria-current={data.view === 'cards' ? 'page' : undefined}>{copy.cards}</a>
-        <a href={pathForView('list')} aria-current={data.view === 'list' ? 'page' : undefined}>{copy.list}</a>
-      </nav>
-    </div>
-  </div>
-  {#if data.collectionTitle && !data.query && !activeFilters.length}
-    <div class="collection-entry">
-      <a href={collectionPath}><span class="collection-label">{copy.collection}</span>
-        <span class="collection-link">{data.collectionTitle}<span aria-hidden="true">&nbsp;→</span></span>
-      </a>
-    </div>
-  {/if}
   {#key JSON.stringify(data.filters)}
     <form id="filters" class="filters" method="GET" action={catalogRoot} hidden={!filtersOpen}>
       {#if data.query}<input type="hidden" name="q" value={data.query} />{/if}
@@ -108,6 +96,27 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       <a class="text-link" href={clearCriteria(filterKeys)}>{copy.resetFilters}</a>
     </div>
   {/if}
+  {#if data.collectionTitle && !data.query && !activeFilters.length}
+    <div class="collection-entry">
+      <a href={collectionPath}>
+        <Cover cover="culture" />
+        <span><small class="collection-label">{copy.collection}</small><strong>{data.collectionTitle}</strong></span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  {/if}
+  <div class="catalog-bar">
+    <div class="results-title">
+      <h2 id="results-title">{data.query || activeFilters.length ? copy.searchResults : copy.allCreators}</h2>
+      <span class="result-count" aria-live="polite">{formatCount(page.data.locale, copy.resultCount, data.creators.length)}</span>
+    </div>
+    <div class="controls">
+      <nav class="switch" aria-label={copy.viewLabel}>
+        <a href={pathForView('cards')} aria-current={data.view === 'cards' ? 'page' : undefined}>{copy.cards}</a>
+        <a href={pathForView('list')} aria-current={data.view === 'list' ? 'page' : undefined}>{copy.list}</a>
+      </nav>
+    </div>
+  </div>
   {#if data.creators.length}
     <CreatorResults creators={data.creators} list={data.view === 'list'} from={catalogPath(page.url.searchParams)} />
   {:else if data.query || activeFilters.length}

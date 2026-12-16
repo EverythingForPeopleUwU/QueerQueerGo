@@ -11,26 +11,33 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import { catalogRoot, collectionPath } from '#lib/catalog.ts';
-  import { messages, locales } from '#lib/i18n/index.ts';
+  import { formatMessage, messages, locales } from '#lib/i18n/index.ts';
+  import ThemeIcon from '#lib/components/ThemeIcon.svelte';
   import type { LayoutProps } from './$types';
   const text = $derived(messages(page.data.locale));
 
   let { children, data }: LayoutProps = $props();
   let projects: HTMLDetailsElement;
   let projectsToggle: HTMLElement;
-  let theme = $state('system');
+  const themes = ['system', 'dark', 'light'] as const;
+  let theme = $state<(typeof themes)[number]>('system');
+  const nextTheme = $derived(themes[(themes.indexOf(theme) + 1) % themes.length]);
+  const themeLabel = $derived(formatMessage(text.navigation.themeCycle, { current: text.navigation[theme], next: text.navigation[nextTheme] }));
+  let mobileOpen = $state(false);
+  let mobileToggle: HTMLButtonElement;
+  let navigation: HTMLElement;
   let ready = $state(false);
   const isHome = $derived(page.url.pathname === '/');
 
   onMount(() => {
-    theme = document.documentElement.dataset.theme ?? 'system';
+    theme = themes.find((option) => option === document.documentElement.dataset.theme) ?? 'system';
     ready = true;
   });
 
-  afterNavigate(() => { projects.open = false; });
+  afterNavigate(() => { projects.open = false; mobileOpen = false; });
 
-  function selectTheme(event: Event & { currentTarget: HTMLSelectElement }) {
-    theme = event.currentTarget.value;
+  function cycleTheme() {
+    theme = nextTheme;
     document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem('qqg-theme', theme);
@@ -43,12 +50,17 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     if (projects.open && event.target instanceof Node && !projects.contains(event.target)) {
       projects.open = false;
     }
+    if (mobileOpen && event.target instanceof Node && !navigation.contains(event.target) && !mobileToggle.contains(event.target)) mobileOpen = false;
   }
 
   function handleEscape(event: KeyboardEvent) {
-    if (event.key === 'Escape' && projects.open) {
+    if (event.key !== 'Escape') return;
+    if (projects.open) {
       projects.open = false;
       projectsToggle.focus();
+    } else if (mobileOpen) {
+      mobileOpen = false;
+      mobileToggle.focus();
     }
   }
 </script>
@@ -61,7 +73,10 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <a class="brand" href="/" aria-current={isHome ? 'page' : undefined}>
       <span class="wordmark" lang="en">{text.common.brand} <span class="marks">{text.common.wordmark}</span></span>
     </a>
-    <nav class="main-nav" aria-label={text.navigation.label}>
+    <button class="mobile-toggle button" type="button" hidden={!ready} bind:this={mobileToggle} aria-label={text.navigation.menu} aria-expanded={mobileOpen} aria-controls="main-navigation" onclick={() => (mobileOpen = !mobileOpen)}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <nav class="main-nav" class:ready class:mobileOpen id="main-navigation" bind:this={navigation} aria-label={text.navigation.label}>
       <details class="projects-menu" bind:this={projects}>
         <summary bind:this={projectsToggle}>{text.navigation.projects}</summary>
         <ul class="projects-panel">
@@ -76,14 +91,19 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
         </ul>
       </details>
       {#if data.accountEnabled}<a href="/account">{text.navigation.account}</a>{/if}
-      <div class="theme-picker" hidden={!ready}>
-        <label class="sr-only" for="site-theme">{text.navigation.theme}</label>
-        <select id="site-theme" value={theme} onchange={selectTheme}>
-          <option value="system">{text.navigation.system}</option>
-          <option value="light">{text.navigation.light}</option>
-          <option value="dark">{text.navigation.dark}</option>
+      <form class="language-picker" method="POST" action="/language">
+        <label class="sr-only" for="site-language">{text.navigation.language}</label>
+        <input type="hidden" name="returnTo" value={page.url.pathname + page.url.search + page.url.hash} />
+        <select id="site-language" name="language" value={data.locale} onchange={(event) => event.currentTarget.form?.requestSubmit()}>
+          {#each locales as locale (locale)}
+            <option value={locale} lang={locale}>{messages(locale).navigation.languageName}</option>
+          {/each}
         </select>
-      </div>
+        <button type="submit" class="button" hidden={ready}>{text.navigation.applyLanguage}</button>
+      </form>
+      <button class="theme-cycle" type="button" hidden={!ready} aria-label={themeLabel} title={themeLabel} onclick={cycleTheme}>
+        <ThemeIcon {theme} />
+      </button>
     </nav>
   </div>
 </header>
@@ -91,24 +111,16 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   {@render children()}
 </main>
 <footer class="wrap site-footer">
-  <p lang="en">{text.footer.attribution}</p>
-  <nav class="footer-links" aria-label={text.footer.label}>
-    <a href={data.source.url}>{data.source.corresponding ? text.footer.source : text.footer.repository}</a>
-    <a href="/legal">{text.footer.license}</a>
+  <div class="footer-groups">
+    <nav aria-label={text.navigation.projects} class="footer-links">
+      <a href={catalogRoot}>{text.catalog.title}</a>
+      <a href="/reloqueer">{text.reloqueer.title}</a>
+      <a href="/#encyclopedia">{text.encyclopedia.title}</a>
     </nav>
-  <form class="language-picker" method="POST" action="/language">
-    <label for="site-language">{text.navigation.language}</label>
-    <input type="hidden" name="returnTo" value={page.url.pathname + page.url.search} />
-    <select id="site-language" name="language" value={data.locale}>
-      {#each locales as locale (locale)}
-        <option value={locale} lang={locale}>{messages(locale).navigation.languageName}</option>
-      {/each}
-    </select>
-    <button type="submit" class="button">{text.navigation.applyLanguage}</button>
-  </form>
+    <nav class="footer-links" aria-label={text.footer.label}>
+      <a href={data.source.url}>{data.source.corresponding ? text.footer.source : text.footer.repository}</a>
+      <a href="/legal">{text.footer.license}</a>
+    </nav>
+  </div>
+  <p lang="en">{text.footer.attribution}</p>
 </footer>
-
-<style>
-  .language-picker { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
-  .language-picker select { min-height: 44px; }
-</style>

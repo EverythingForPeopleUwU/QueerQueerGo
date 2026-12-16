@@ -259,6 +259,8 @@
     "pageNotFound": "Page not found."
   },
   "navigation": {
+    "menu": "Menu",
+    "themeCycle": "Current theme: {current}. Switch to {next}.",
     "language": "Site language",
     "applyLanguage": "Apply language",
     "skip": "Skip to content",
@@ -345,6 +347,10 @@
     }
   },
   "home": {
+    "explore": "Explore projects",
+    "previous": "Previous project",
+    "next": "Next project",
+    "position": "{position} of {total}",
     "greeting": "welcome to",
     "place": "safe-place",
     "smile": ":3",
@@ -354,6 +360,10 @@
     "greetingLanguage": "en"
   },
   "reloqueer": {
+    "inProgress": "In the works",
+    "relocation": "Relocation",
+    "protection": "International protection",
+    "support": "Support",
     "title": "ReloQueer",
     "status": "Coming soon",
     "description": "A guide to relocation, international protection and support organizations for LGBTQ+ people.",

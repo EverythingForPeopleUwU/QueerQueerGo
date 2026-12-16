@@ -67,7 +67,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <li class="creator-card">
       <button class="card-button" type="button" aria-haspopup="dialog" onclick={(event) => openPreview(creator, event.currentTarget)}>
         <Cover cover={creator.cover} />
-        <span class="card-name">{creator.name}<span class="arrow" aria-hidden="true"></span></span>
+        <span class="card-name">{creator.name}</span>
         <span class="card-description">{creator.description}</span>
         {@render metadata(creator)}
       </button>

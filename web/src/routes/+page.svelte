@@ -6,11 +6,63 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 -->
 
 <script lang="ts">
-  import { catalogRoot } from '#lib/catalog.ts';
-  import { messages } from '#lib/i18n/index.ts';
+  import { afterNavigate, replaceState } from '$app/navigation';
   import { page } from '$app/state';
+  import { catalogRoot } from '#lib/catalog.ts';
+  import { formatMessage, messages } from '#lib/i18n/index.ts';
+  import HeroArtwork from '#lib/components/HeroArtwork.svelte';
+  import ProjectArtwork from '#lib/components/ProjectArtwork.svelte';
+
   const text = $derived(messages(page.data.locale));
+  const projects = $derived([
+    { art: 'catalog', title: text.catalog.title, description: text.catalog.description, href: catalogRoot, label: text.catalog.open },
+    { art: 'relocation', ...text.reloqueer, href: '/reloqueer', label: text.reloqueer.open },
+    { art: 'encyclopedia', ...text.encyclopedia }
+  ] as const);
+  let selected = $state(0);
+  const project = $derived(projects[selected]);
+  let touchStart: { x: number; y: number } | undefined;
+
+  function selectFromHash(hash: string) {
+    if (hash === '#encyclopedia') selected = 2;
+  }
+
+  afterNavigate(({ to }) => {
+    if (to) selectFromHash(to.url.hash);
+  });
+
+  function handleProjectLink(event: MouseEvent) {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element ? event.target.closest('a') : null;
+    if (link?.pathname === '/') selectFromHash(link.hash);
+  }
+
+  function choose(index: number) {
+    selected = index;
+    if (window.location.hash === '#encyclopedia' && index !== 2) replaceState('/#projects', page.state);
+  }
+
+  function move(step: number) {
+    choose((selected + step + projects.length) % projects.length);
+  }
+
+  function startSwipe(event: TouchEvent) {
+    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+    touchStart = touch && { x: touch.clientX, y: touch.clientY };
+  }
+
+  function finishSwipe(event: TouchEvent) {
+    const touch = event.changedTouches[0];
+    if (touchStart && touch) {
+      const x = touch.clientX - touchStart.x;
+      const y = touch.clientY - touchStart.y;
+      if (Math.abs(x) > 55 && Math.abs(x) > Math.abs(y) * 1.4) move(x < 0 ? 1 : -1);
+    }
+    touchStart = undefined;
+  }
 </script>
+
+<svelte:window onclick={handleProjectLink} onhashchange={() => selectFromHash(window.location.hash)} />
 
 <svelte:head>
   <title>{text.common.brand} {text.common.wordmark}</title>
@@ -18,72 +70,41 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 </svelte:head>
 
 <section class="home-hero" aria-labelledby="home-title">
-  <div class="platform-wrap hero-inner">
-    <div class="hero-copy">
-      <h1 id="home-title" lang={text.home.greetingLanguage}>
-        <span>{text.home.greeting}</span>
-        <span>{text.home.place} <small>{text.home.smile}</small></span>
-      </h1>
-      <p class="hero-lead">{text.home.description}</p>
-      <a class="button primary" href={catalogRoot}>{text.home.openCatalog}</a>
+  <div class="platform-wrap hero-copy">
+    <svg class="rays" viewBox="0 0 42 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m7 17 4 6M21 3v14m14 0-4 6"/></svg>
+    <h1 id="home-title" lang={text.home.greetingLanguage}>
+      <span>{text.home.greeting}</span>
+      <span>{text.home.place} <small>{text.home.smile}</small></span>
+    </h1>
+    <p class="hero-lead">{text.home.description}</p>
+    <a class="button primary" href="#projects">{text.home.explore} <span aria-hidden="true">↓</span></a>
+  </div>
+  <HeroArtwork />
+</section>
+
+<section class="platform-wrap projects-showcase" id="projects" aria-labelledby="projects-heading" tabindex="-1">
+  <span id="encyclopedia"></span>
+  <h2 id="projects-heading">{text.navigation.projects}</h2>
+  <div class="project-picker">
+    {#each projects as item, index (item.art)}
+      <button type="button" aria-pressed={selected === index} onclick={() => choose(index)}>{item.title}</button>
+    {/each}
+  </div>
+  <article class="project-feature" aria-live="polite" ontouchstart={startSwipe} ontouchend={finishSwipe} ontouchcancel={() => (touchStart = undefined)}>
+    <div>
+      {#if 'status' in project}<p class="eyebrow">{project.status}</p>{/if}
+      <h3>{project.title}</h3>
+      <p>{project.description}</p>
+      {#if 'href' in project}<a class="text-link" href={project.href}>{project.label} <span aria-hidden="true">→</span></a>{/if}
     </div>
-    <a class="text-link hero-explore" href="#projects">{text.home.aboutProjects} <span aria-hidden="true">↓</span></a>
+    <ProjectArtwork project={project.art} />
+  </article>
+  <div class="project-controls">
+    <button type="button" aria-label={text.home.previous} onclick={() => move(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button>
+    <span class="sr-only">{formatMessage(text.home.position, { position: selected + 1, total: projects.length })}</span>
+    <span aria-hidden="true" class="project-dots">
+      {#each projects as item, index (item.art)}<span class:active={selected === index}></span>{/each}
+    </span>
+    <button type="button" aria-label={text.home.next} onclick={() => move(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
   </div>
 </section>
-<div class="platform-wrap" id="projects" tabindex="-1">
-  <section class="project" aria-labelledby="catalog-heading">
-    <h2 id="catalog-heading">{text.catalog.title}</h2>
-    <div>
-      <p>{text.catalog.description}</p>
-      <a class="text-link" href={catalogRoot}>{text.catalog.open}</a>
-    </div>
-  </section>
-  <section class="project" aria-labelledby="reloqueer-heading">
-    <h2 id="reloqueer-heading">{text.reloqueer.title}</h2>
-    <div>
-      <p class="project-status">{text.reloqueer.status}</p>
-      <p>{text.reloqueer.description}</p>
-      <a class="text-link" href="/reloqueer">{text.reloqueer.open}</a>
-    </div>
-  </section>
-  <section class="project" id="encyclopedia" aria-labelledby="encyclopedia-heading">
-    <h2 id="encyclopedia-heading">{text.encyclopedia.title}</h2>
-    <div>
-      <p class="project-status">{text.encyclopedia.status}</p>
-      <p>{text.encyclopedia.description}</p>
-    </div>
-  </section>
-</div>
-
-<style>
-  .home-hero { background:var(--white); }
-  .hero-inner {
-    display:grid;
-    grid-template-rows:1fr auto;
-    min-block-size:calc(100svh - var(--header-height));
-    padding-block:clamp(1.3rem,5svh,3.8rem) 1rem;
-  }
-  .hero-copy { align-self:center;text-align:center; }
-  h1 { font-size:clamp(2.35rem,7.8vw,7.3rem);font-weight:440;line-height:1.06;letter-spacing:-.049em; }
-  h1 > span { display:block; }
-  h1 small { color:var(--plum);font-weight:390;font-size:.68em;white-space:nowrap; }
-  .hero-lead { max-width:43ch;margin:1rem auto 0;color:var(--muted);font-size:clamp(1rem,1.9vw,1.2rem); }
-  .hero-copy > a { margin-top:1.35rem; }
-  .hero-explore { justify-self:center;margin-top:.55rem; }
-  .project {
-    display:grid;
-    grid-template-columns:minmax(0,.82fr) minmax(0,1fr);
-    gap:clamp(.85rem,5vw,4rem);
-    padding-block:clamp(1.35rem,4vw,3.25rem);
-    border-top:1px solid var(--line);
-  }
-  .project:first-child { border-top:0; }
-  .project p { color:var(--muted); }
-  .project .project-status { color:var(--plum);font-weight:700;margin-bottom:.3rem; }
-  @media (max-width:620px) {
-    .project { grid-template-columns:1fr; }
-  }
-  @media (max-width:365px) {
-    h1 { font-size:clamp(1.9rem,11vw,2.35rem); }
-  }
-</style>

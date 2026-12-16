@@ -259,6 +259,8 @@
     "pageNotFound": "Sahifa topilmadi."
   },
   "navigation": {
+    "menu": "Menyu",
+    "themeCycle": "Joriy mavzu: {current}. {next} mavzusiga oʻtish.",
     "language": "Sayt tili",
     "applyLanguage": "Tilni qoʻllash",
     "skip": "Kontentga oʻtish",
@@ -345,6 +347,10 @@
     }
   },
   "home": {
+    "explore": "Loyihalarni koʻrish",
+    "previous": "Oldingi loyiha",
+    "next": "Keyingi loyiha",
+    "position": "{total} tadan {position}",
     "greeting": "welcome to",
     "place": "safe-place",
     "smile": ":3",
@@ -354,6 +360,10 @@
     "greetingLanguage": "en"
   },
   "reloqueer": {
+    "inProgress": "Nimalar tayyorlanmoqda",
+    "relocation": "Koʻchish",
+    "protection": "Xalqaro himoya",
+    "support": "Yordam",
     "title": "ReloQueer",
     "status": "Tez orada",
     "description": "LGBT+ insonlar uchun koʻchish, xalqaro himoya va yordam tashkilotlari boʻyicha qoʻllanma.",

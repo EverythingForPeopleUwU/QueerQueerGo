@@ -1,5 +1,7 @@
 {
   "navigation": {
+    "menu": "Меню",
+    "themeCycle": "Текущая тема: {current}. Переключить на «{next}».",
     "skip": "К содержимому",
     "label": "Разделы",
     "home": "Главная",
@@ -23,6 +25,10 @@
     "disabled": "Вход пока не подключён."
   },
   "home": {
+    "explore": "Смотреть проекты",
+    "previous": "Предыдущий проект",
+    "next": "Следующий проект",
+    "position": "{position} из {total}",
     "greeting": "welcome to",
     "place": "safe-place",
     "smile": ":3",
@@ -75,6 +81,10 @@
     }
   },
   "reloqueer": {
+    "inProgress": "Что готовим",
+    "relocation": "Переезд",
+    "protection": "Международная защита",
+    "support": "Поддержка",
     "title": "ReloQueer",
     "status": "Раздел готовится",
     "description": "Навигатор по переезду, международной защите и организациям поддержки для ЛГБТК+ людей.",
