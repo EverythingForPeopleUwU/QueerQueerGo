@@ -12,6 +12,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { onMount } from 'svelte';
   import { catalogRoot, collectionPath } from '#lib/catalog.ts';
   import { formatMessage, messages, locales } from '#lib/i18n/index.ts';
+  import SimplePicker from '#lib/components/SimplePicker.svelte';
   import ThemeIcon from '#lib/components/ThemeIcon.svelte';
   import type { LayoutProps } from './$types';
   const text = $derived(messages(page.data.locale));
@@ -111,13 +112,10 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       </details>
       {#if data.accountEnabled}<a href="/account">{text.navigation.account}</a>{/if}
       <form class="language-picker" method="POST" action="/language">
-        <label class="sr-only" for="site-language">{text.navigation.language}</label>
         <input type="hidden" name="returnTo" value={page.url.pathname + page.url.search + page.url.hash} />
-        <select id="site-language" name="language" value={data.locale} onchange={(event) => event.currentTarget.form?.requestSubmit()}>
-          {#each locales as locale (locale)}
-            <option value={locale} lang={locale}>{messages(locale).navigation.languageName}</option>
-          {/each}
-        </select>
+        <SimplePicker id="site-language" name="language" label={text.navigation.language} value={data.locale}
+          options={locales.map((locale) => ({ value: locale, label: messages(locale).navigation.languageName, lang: locale }))}
+          onchange={(form) => form.requestSubmit()} />
         <button type="submit" class="button" hidden={ready}>{text.navigation.applyLanguage}</button>
       </form>
       <button class="theme-cycle" class:has-changed={themeChanged} type="button" hidden={!ready} aria-label={themeLabel} title={themeLabel} onclick={cycleTheme}>

@@ -9,6 +9,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { page } from '$app/state';
   import { catalogPath, catalogRoot, collectionPath, filterKeys, type FilterKey } from '#lib/catalog.ts';
   import { messages, formatCount, formatMessage, facetLabel } from '#lib/i18n/index.ts';
+  import SimplePicker from '#lib/components/SimplePicker.svelte';
   import Cover from '#lib/components/Cover.svelte';
   import CreatorResults from '#lib/components/CreatorResults.svelte';
   import type { PageProps } from './$types';
@@ -72,18 +73,14 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       {#if data.query}<input type="hidden" name="q" value={data.query} />{/if}
       {#if data.view === 'list'}<input type="hidden" name="view" value="list" />{/if}
       {#each filterKeys as key}
-        <label>
-          {copy.filterNames[key]}
-          <select name={key} value={data.filters[key]}>
-            <option value="">{copy.allOptions}</option>
-            {#if data.filters[key] && !data.facets[facetNames[key]].includes(data.filters[key])}
-              <option value={data.filters[key]}>{facetLabel(text, key, data.filters[key])}</option>
-            {/if}
-            {#each data.facets[facetNames[key]] as option (option)}
-              <option value={option}>{facetLabel(text, key, option)}</option>
-            {/each}
-          </select>
-        </label>
+        <div class="filter-field">
+          <span>{copy.filterNames[key]}</span>
+          <SimplePicker id={'catalog-filter-' + key} name={key} label={copy.filterNames[key]} value={data.filters[key]} options={[
+            { value: '', label: copy.allOptions },
+            ...[...new Set([data.filters[key], ...data.facets[facetNames[key]]])].filter(Boolean)
+              .map((option) => ({ value: option, label: facetLabel(text, key, option) }))
+          ]} />
+        </div>
       {/each}
       <button class="button" type="submit">{copy.applyFilters}</button>
     </form>
