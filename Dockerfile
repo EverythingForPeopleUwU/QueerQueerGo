@@ -17,6 +17,8 @@ RUN npm run build
 
 FROM node:24-bookworm-slim
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production BODY_SIZE_LIMIT=5M
 COPY --from=backend /out/ /usr/local/bin/
 COPY --from=frontend /src/web/build/ ./build/

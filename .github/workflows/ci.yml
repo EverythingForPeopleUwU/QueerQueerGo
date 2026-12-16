@@ -112,6 +112,7 @@ jobs:
           docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             -t "$image:$GITHUB_SHA" .
+          docker run --rm --entrypoint sh "$image:$GITHUB_SHA" -ec 'test -s /etc/ssl/certs/ca-certificates.crt'
           export QQG_IMAGE="$image:$GITHUB_SHA"
           export QQG_ORIGIN=http://localhost:5173 QQG_DB_PASSWORD="$(openssl rand -hex 32)"
           (
