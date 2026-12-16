@@ -8,9 +8,12 @@ import { readPublicationOptions } from '#lib/server/publication.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async (event) => {
-  if (event.params.workspace === 'account') {
-    await requireAccount(event, event.route.id?.endsWith('/editor') ? 'editor' : 'author');
-  }
   const isEditor = event.route.id?.endsWith('/editor');
-  return { publicationOptions: isEditor ? null : await readPublicationOptions(event) };
+  const isAccount = event.params.workspace === 'account';
+  if (isAccount && isEditor) event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' });
+  const session = isAccount ? await requireAccount(event, isEditor ? 'editor' : 'author') : null;
+  return {
+    founder: session?.founder ?? false,
+    publicationOptions: isEditor ? null : await readPublicationOptions(event)
+  };
 };

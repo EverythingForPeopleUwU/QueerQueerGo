@@ -28,20 +28,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
   {#if data.signInFailed}<p role="alert">{text.account.signInFailed}</p>{/if}
 
-  {#if data.role === 'editor'}
-    <div class="account-grid">
-      <section class="account-section" aria-labelledby="account-editor">
-        <h2 id="account-editor">{text.editor.title}</h2>
-        <p>{text.account.editorDescription}</p>
-        <a class="button primary" href="/account/editor">{text.editor.title}</a>
-      </section>
-      <section class="account-section" aria-labelledby="account-queue">
-        <h2 id="account-queue">{text.intake.queue}</h2>
-        <p>{text.account.queueDescription}</p>
-        <a class="button" href="/account/intake">{text.intake.openQueue}</a>
-      </section>
-    </div>
-  {:else if data.role}
+  {#if data.role}
     {#if data.enabled && data.invitationPending}
       <section class="account-section account-invitation" aria-labelledby="account-invitation">
         <div>

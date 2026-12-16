@@ -47,8 +47,9 @@ var (
 )
 
 type Actor struct {
-	ID   string
-	Role Role
+	ID      string
+	Role    Role
+	Founder bool
 }
 
 func (actor Actor) canOwnProfile() bool {

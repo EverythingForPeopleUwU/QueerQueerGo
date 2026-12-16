@@ -44,7 +44,7 @@ Push-Location $backend
 try {
     go run ./cmd/setup -demo
     if ($LASTEXITCODE -ne 0) { throw 'Review data setup failed.' }
-    go run ./cmd/access -subject local-review-editor -role editor
+    go run ./cmd/access -subject local-review-editor -role founder
     if ($LASTEXITCODE -ne 0) { throw 'Review editor setup failed.' }
 } finally {
     Pop-Location

@@ -12,7 +12,6 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -118,7 +117,7 @@ func (s *Service) Methods() map[string]bool {
 	return map[string]bool{"google": s.verifier != nil, "email": s.email != nil, "local": s.localKey != ""}
 }
 
-func (s *Service) Start(ctx context.Context) (Login, error) {
+func (s *Service) Start(ctx context.Context, editorOnly bool) (Login, error) {
 	if s.verifier == nil {
 		return Login{}, ErrAccess
 	}
@@ -128,8 +127,8 @@ func (s *Service) Start(ctx context.Context) (Login, error) {
 			return err
 		}
 		_, err := tx.Exec(ctx, `
-			INSERT INTO publication_login_attempts(token_hash, state, nonce, verifier, expires_at)
-			VALUES ($1, $2, $3, $4, $5)`, hash(attempt), state, nonce, verifier, time.Now().Add(LoginLifetime))
+			INSERT INTO publication_login_attempts(token_hash, state, nonce, verifier, expires_at, editor_only)
+			VALUES ($1, $2, $3, $4, $5, $6)`, hash(attempt), state, nonce, verifier, time.Now().Add(LoginLifetime), editorOnly)
 		return err
 	})
 	if err != nil {
@@ -149,8 +148,8 @@ func (s *Service) Finish(ctx context.Context, attempt, state, code string, edito
 	var nonce, verifier string
 	err := s.pool.QueryRow(ctx, `
 		DELETE FROM publication_login_attempts
-		WHERE token_hash=$1 AND state=$2 AND expires_at > now()
-		RETURNING nonce, verifier`, hash(attempt), state).Scan(&nonce, &verifier)
+		WHERE token_hash=$1 AND state=$2 AND expires_at > now() AND editor_only=$3
+		RETURNING nonce, verifier`, hash(attempt), state, editorOnly).Scan(&nonce, &verifier)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Session{}, ErrLogin
 	}
@@ -181,9 +180,14 @@ func (s *Service) Finish(ctx context.Context, attempt, state, code string, edito
 	}
 	var session Session
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if editorOnly && editorMFA {
+			if err := acceptEditorInvitation(ctx, tx, s.issuer, idToken.Subject); err != nil {
+				return err
+			}
+		}
 		session, err = createSession(ctx, tx, s.issuer, idToken.Subject, func(role publication.Role) bool {
 			if role == publication.Editor {
-				return editorMFA
+				return editorOnly && editorMFA
 			}
 			return !editorOnly && (role == publication.Member || role == publication.Author)
 		})
@@ -238,13 +242,13 @@ func (s *Service) Actor(ctx context.Context, token string) (publication.Actor, e
 	}
 	var actor publication.Actor
 	err := s.pool.QueryRow(ctx, `
-		SELECT 'account:' || a.id::text, a.role FROM publication_sessions s
+		SELECT 'account:' || a.id::text, a.role, a.is_founder FROM publication_sessions s
 		JOIN publication_accounts a ON a.id=s.account_id AND a.role=s.role
 		WHERE s.token_hash=$1 AND s.expires_at > now() AND (
             (s.local_auth AND $5 AND a.role IN ('member','author')) OR
             (NOT s.local_auth AND ((a.issuer=$2 AND $2<>'') OR (a.issuer=$3 AND $4 AND a.role='member')))
         )`,
-		hash(token), s.issuer, emailIssuer, s.email != nil, s.localKey != "").Scan(&actor.ID, &actor.Role)
+		hash(token), s.issuer, emailIssuer, s.email != nil, s.localKey != "").Scan(&actor.ID, &actor.Role, &actor.Founder)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrSession
 	}
@@ -257,25 +261,6 @@ func (s *Service) SignOut(ctx context.Context, token string) error {
 	}
 	_, err := s.pool.Exec(ctx, `DELETE FROM publication_sessions WHERE token_hash=$1`, hash(token))
 	return err
-}
-
-// Assign gives a known OIDC identity a role, or disables it without deleting profile ownership.
-func Assign(ctx context.Context, pool *pgxpool.Pool, issuer, subject, role string) error {
-	if !validIssuer(issuer) || !validSubject(subject) || !slices.Contains([]string{"author", "editor", "disabled"}, role) {
-		return errors.New("provide a valid issuer, OIDC subject and role (author, editor or disabled)")
-	}
-	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		var account string
-		err := tx.QueryRow(ctx, `
-			INSERT INTO publication_accounts(issuer, subject, role) VALUES ($1, $2, $3)
-			ON CONFLICT (issuer, subject) DO UPDATE SET role=excluded.role
-			RETURNING id::text`, issuer, subject, role).Scan(&account)
-		if err != nil {
-			return fmt.Errorf("assign account access: %w", err)
-		}
-		_, err = tx.Exec(ctx, `DELETE FROM publication_sessions WHERE account_id=$1`, account)
-		return err
-	})
 }
 
 func validSubject(value string) bool {

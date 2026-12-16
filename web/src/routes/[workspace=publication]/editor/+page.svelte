@@ -18,7 +18,13 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <svelte:head><title>{text.editor.title} · {text.common.brand}</title></svelte:head>
 <h1>{text.editor.title}</h1>
 {#if page.params.workspace === 'account'}
-  <p><a href="/account/intake">{text.intake.queue}</a></p>
+  <div class="demo-actions">
+    <a class="button" href="/account/intake">{text.intake.queue}</a>
+    {#if data.founder}<a class="button" href="/staff/team">{text.editor.team.title}</a>{/if}
+    <form method="POST" action="/account?/signOut">
+      <button class="button" type="submit">{text.account.signOut}</button>
+    </form>
+  </div>
 {/if}
 {#if form?.error}<p role="alert">{form.error}</p>{/if}
 {#if !data.profiles.length}<p>{text.editor.empty}</p>{/if}

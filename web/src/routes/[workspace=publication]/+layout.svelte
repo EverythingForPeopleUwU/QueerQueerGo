@@ -21,7 +21,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <a class="text-link" href="/demo/editor">{text.publication.demoEditor}</a>
     <a class="text-link" href="/creauthorix">{text.publication.demoGuest}</a>
   </nav>
-  {:else}
+  {:else if !page.route.id?.endsWith('/editor')}
   <nav class="demo-links" aria-label={text.common.account}>
     <a class="text-link" href="/account">{text.common.backToAccount}</a>
   </nav>

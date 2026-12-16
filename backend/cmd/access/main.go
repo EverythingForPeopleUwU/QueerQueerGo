@@ -18,7 +18,7 @@ import (
 
 func main() {
 	subject := flag.String("subject", "", "stable subject from the configured identity provider")
-	role := flag.String("role", "", "author, editor or disabled")
+	role := flag.String("role", "", "author, editor, disabled or founder")
 	flag.Parse()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
