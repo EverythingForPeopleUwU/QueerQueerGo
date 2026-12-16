@@ -79,11 +79,11 @@ jobs:
       - run: npm run build
 
   staging-image:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/codex/beta-readiness')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [backend, backend-integration, frontend]
     runs-on: ubuntu-latest
     concurrency:
-      group: image-${{ github.ref }}
+      group: release-image
       cancel-in-progress: true
     permissions:
       contents: read
@@ -111,12 +111,14 @@ jobs:
           (
             cd deploy/production
             export QQG_PROD_DB_PASSWORD="$(openssl rand -hex 32)"
+            export QQG_AUTH_BRIDGE_KEY="$(openssl rand -hex 32)"
             export QQG_SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA"
             cp api.env.example api.env
             cp web.env.example web.env
             trap 'docker compose down -v' EXIT
             docker compose up -d --wait --wait-timeout 120
             curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5180/legal
+            curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5180/account
           )
       - name: Publish tested image
         env:

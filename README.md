@@ -81,7 +81,7 @@ Leave both demo variables unset for ordinary operation. Sign-in and channel veri
 
 Run the database setup command before starting the API so it applies the account migrations. Set `QQG_WEB_ORIGIN` and the same `QQG_AUTH_BRIDGE_KEY` in the API and web environments to enable local username and password sign-in. A private username is separate from the public creator name. New accounts and people adding local credentials receive one-time recovery codes. Store them privately. An existing member can add local credentials after a recent sign-in and keep the same account and profile ownership. In account settings, users can replace their recovery codes with their current password, sign out all sessions, or delete a member account after a recent sign-in.
 
-Google and email remain separately configurable. To enable Google sign-in, configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
+On a public deployment, Google serves staff only by default, and email sign-in is disabled. Set `QQG_ENABLE_PUBLIC_GOOGLE=1` or `QQG_ENABLE_PUBLIC_EMAIL=1` in the API environment when enabling each public method. Local and staging sign-in settings continue to follow their configured providers. To enable Google sign-in, configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
 
 | Variable | Where | Purpose |
 | --- | --- | --- |

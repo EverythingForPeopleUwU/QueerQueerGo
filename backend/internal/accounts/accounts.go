@@ -39,12 +39,14 @@ var (
 )
 
 type Config struct {
+	StaffOIDCOnly                                        bool
 	Issuer, ClientID, ClientSecret, WebOrigin, EditorACR string
 	Email                                                *EmailConfig
 	LocalKey                                             string
 }
 
 type Service struct {
+	staffOIDCOnly     bool
 	pool              *pgxpool.Pool
 	client            *http.Client
 	verifier          *oidc.IDTokenVerifier
@@ -104,7 +106,7 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 	}
 	endpoint.AuthStyle = oauth2.AuthStyleInHeader
 	return &Service{
-		pool: pool, client: client, verifier: provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
+		pool: pool, client: client, staffOIDCOnly: cfg.StaffOIDCOnly, verifier: provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
 		issuer: cfg.Issuer, editorACR: cfg.EditorACR, email: cfg.Email, localKey: cfg.LocalKey,
 		oauth: oauth2.Config{
 			ClientID: cfg.ClientID, ClientSecret: cfg.ClientSecret, Endpoint: endpoint,
@@ -114,11 +116,16 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 }
 
 func (s *Service) Methods() map[string]bool {
-	return map[string]bool{"google": s.verifier != nil, "email": s.email != nil, "local": s.localKey != ""}
+	return map[string]bool{
+		"google":      s.verifier != nil && !s.staffOIDCOnly,
+		"staffGoogle": s.verifier != nil,
+		"email":       s.email != nil,
+		"local":       s.localKey != "",
+	}
 }
 
 func (s *Service) Start(ctx context.Context, editorOnly bool, client string) (Login, error) {
-	if s.verifier == nil {
+	if s.verifier == nil || (s.staffOIDCOnly && !editorOnly) {
 		return Login{}, ErrAccess
 	}
 	if err := s.limitLocal(ctx, "oidc-start", client, ""); err != nil {
@@ -145,7 +152,7 @@ func (s *Service) Start(ctx context.Context, editorOnly bool, client string) (Lo
 }
 
 func (s *Service) Finish(ctx context.Context, attempt, state, code string, editorOnly bool) (Session, error) {
-	if s.verifier == nil || !validSecret(attempt) || !validSecret(state) || code == "" || len(code) > 8192 {
+	if s.verifier == nil || (s.staffOIDCOnly && !editorOnly) || !validSecret(attempt) || !validSecret(state) || code == "" || len(code) > 8192 {
 		return Session{}, ErrLogin
 	}
 	var nonce, verifier string
