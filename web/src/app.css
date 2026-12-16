@@ -84,11 +84,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   letter-spacing:-.035em;
   white-space:nowrap;
 }
-.wordmark .marks {
-  color:#f3ffd1;
-  -webkit-text-stroke:1.2px light-dark(#793f58,transparent);
-  paint-order:stroke fill;
-}
+.wordmark .marks { color:#f3ffd1; }
 .main-nav { display:flex;align-items:center;gap:clamp(6px,2vw,20px); }
 .main-nav > a,.projects-menu summary {
   display:flex;
@@ -117,7 +113,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .projects-panel a:hover,.projects-panel a[aria-current='page'] { background:var(--blush); }
 .projects-panel small { display:block;color:var(--muted); }
 @media (forced-colors:active) {
-  .wordmark,.wordmark .marks { color:LinkText;background:transparent;-webkit-text-stroke:0; }
+  .wordmark,.wordmark .marks { color:LinkText;background:transparent; }
 }
 main { min-height:64vh; }
 h1,h2,h3,p,figure { margin:0; }
