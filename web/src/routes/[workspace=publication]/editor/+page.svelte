@@ -33,9 +33,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <h2 id={'review-' + profile.slug}>{profile.revision.fields.name}</h2>
     {#if page.params.workspace === 'account' && profile.origin}<p>{text.publication.origin[profile.origin]}</p>{/if}
     <p>{formatMessage(text.editor.revisionConsent, { revision: profile.revision.number })}</p>
+    <div class="review-content">
     <DraftPreview fields={profile.revision.fields} />
     {#if page.params.workspace === 'account'}<VerificationContact fields={profile.revision.fields} />{/if}
-    <form class="demo-form" method="POST" action="?/decide">
+    </div>
+    <form class="demo-form review-decision" method="POST" action="?/decide">
       <input type="hidden" name="slug" value={profile.slug} />
       <input type="hidden" name="version" value={profile.revision.number} />
       <label>{text.editor.reason}<textarea name="reason" rows="2" maxlength="500">{form?.slug === profile.slug ? form?.reason : ''}</textarea></label>
@@ -50,3 +52,10 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     </form>
   </section>
 {/each}
+
+
+<style>
+  .demo-block { padding:clamp(1rem,3vw,1.5rem); border:1px solid var(--line); border-radius:12px; }
+  .review-content { margin-block:1rem; min-width:0; }
+  .review-decision { padding-top:1rem; border-top:1px solid var(--line); }
+</style>

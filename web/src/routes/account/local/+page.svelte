@@ -20,7 +20,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 </script>
 
 <svelte:head><title>{title} · {text.common.brand}</title></svelte:head>
-<section class="subpage">
+<section class="subpage local-account">
   <a class="text-link" href={'/account' + (data.suggest ? '?next=suggest' : '')}>{text.email.methods}</a>
   <h1>{title}</h1>
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
@@ -57,7 +57,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <p><a href="/legal#data">{copy.lossHelp}</a></p>
 </section>
 <style>
+  .local-account { display:grid; gap:.85rem; }
+  .local-account > a { justify-self:start; }
   .account-form, label { display: grid; gap: .5rem; }
-  .account-form { max-width: 28rem; margin-block: 1rem; }
+  .account-form { width:min(100%,32rem); margin-block:.5rem; padding:clamp(1rem,3vw,1.5rem); border:1px solid var(--line); border-radius:12px; }
   .account-form input { min-width: 0; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink); background: var(--white); border: 1px solid var(--line); border-radius: 8px; }
 </style>

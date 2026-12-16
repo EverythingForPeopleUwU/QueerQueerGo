@@ -13,7 +13,7 @@ export const load: PageServerLoad = async (event) => {
   event.setHeaders({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' });
   if (await accountRole(event) === 'editor') redirect(303, '/account/editor');
   return {
-    available: (await signInMethods(event)).google,
+    available: (await signInMethods(event)).staffGoogle,
     review: reviewEditorSignIn(),
     failed: event.url.searchParams.has('sign-in-failed')
   };

@@ -130,6 +130,7 @@ func (s *Intake) InviteToAccount(ctx context.Context, actor publication.Actor, i
 	if !editor(actor) {
 		return Invitation{}, publication.ErrForbidden
 	}
+	fields.Cover = ""
 	fields.SelfLabels = nil
 	fields.VerificationChannel, fields.VerificationNote = "", ""
 	if !fields.Normalize() || len(fields.Platforms) != 1 {

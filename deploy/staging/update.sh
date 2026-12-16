@@ -6,9 +6,15 @@ umask 077
 exec 9>.update.lock
 flock -n 9 || exit 0
 
-channel=ghcr.io/everythingforpeopleuwu/queerqueergo:staging
-docker pull "$channel"
-candidate=$(docker image inspect --format '{{index .RepoDigests 0}}' "$channel")
+if [[ ! -s .approved-image ]]; then
+    echo "No staging image digest has been approved."
+    exit 0
+fi
+candidate=$(cat .approved-image)
+if [[ ! "$candidate" =~ ^ghcr\.io/everythingforpeopleuwu/queerqueergo@sha256:[0-9a-f]{64}$ ]]; then
+    echo "Invalid staging image digest." >&2
+    exit 1
+fi
 previous=$(cat .running-image 2>/dev/null || true)
 if [[ "$candidate" == "$previous" ]]; then
   exit 0
@@ -22,6 +28,7 @@ start_image() {
     docker compose up -d --wait --wait-timeout 120
 }
 
+docker pull "$candidate"
 if start_image "$candidate"; then
   printf '%s\n' "$candidate" > .running-image.tmp
   mv .running-image.tmp .running-image

@@ -13,6 +13,7 @@ export default defineConfig(({ command }) => ({
     csp: command === 'build' ? {
       directives: {
         'default-src': ['self'],
+        'img-src': ['self', 'data:'],
         'style-src': ['self', 'unsafe-inline'],
         'object-src': ['none'],
         'frame-src': ['none'],

@@ -24,8 +24,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <div class="demo-fields">
   <OptionPicker label={text.publication.fields.contentLanguages} name="languages" placeholder={text.common.chooseLanguages}
     options={options.languages} value={fields?.languages ?? []} />
+  <div>
   <OptionPicker label={text.common.topics} name="topics" placeholder={text.publication.fields.chooseTopics}
     options={options.topics} value={fields?.topics ?? []} />
+  <p class="topics-hint">{text.publication.fields.topicsHint}</p>
+  </div>
   {#if requireLink}
     <label>{text.publication.fields.verificationPlatform}
       <select name="platforms" required value={fields?.platforms?.[0] ?? ''}>
@@ -37,12 +40,17 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <OptionPicker label={text.common.platforms} name="platforms" placeholder={text.publication.fields.choosePlatforms}
       options={options.platforms} value={fields?.platforms ?? []} />
   {/if}
-  <label>{requireLink ? text.publication.fields.cover : text.publication.fields.demoCover}
-    <select name="cover" value={fields?.cover || 'culture'}>
-      {#each Object.entries(text.publication.covers) as [value, label]}<option {value}>{label}</option>{/each}
-    </select>
-  </label>
 </div>
+{#if !editorialInvitation}
+  <fieldset class="verification-fields">
+    <legend>{text.publication.fields.cover}</legend>
+    <p id="cover-upload-hint">{text.publication.fields.coverHint}</p>
+    <input type="file" name="coverUpload" accept="image/jpeg,image/png" aria-label={text.publication.fields.cover} aria-describedby="cover-upload-hint" />
+    {#if fields?.cover.startsWith('data:image/jpeg;base64,')}
+      <label class="remove-cover"><input type="checkbox" name="removeCover" /> {text.publication.fields.removeCover}</label>
+    {/if}
+  </fieldset>
+{/if}
 {#if requireLink}
   <fieldset class="verification-fields">
     <legend>{copy.title}</legend>
@@ -77,8 +85,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
 <style>
   .self-labels { min-width: 0; border: 0; margin: 0; padding: 0; }
-  .self-labels :global(label) { display: flex; align-items: baseline; gap: 8px; padding-block: 4px; }
+  .self-labels :global(label) { display: flex; align-items: flex-start; gap: 8px; padding-block: 4px; }
   .verification-fields { min-width: 0; display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
   legend { padding-inline: 5px; font-weight: 700; }
+  .verification-fields .remove-cover { display:flex; align-items:center; gap:.5rem; }
+  .self-labels input { flex:none; }
+  .topics-hint { color:var(--muted); font-size:.9rem; }
   .verification-fields p { color: var(--muted); font-size: .9rem; }
 </style>

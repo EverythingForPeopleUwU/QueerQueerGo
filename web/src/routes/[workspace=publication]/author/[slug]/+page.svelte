@@ -51,9 +51,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 {#if revision.state !== 'submitted'}
   <section class="demo-block" aria-labelledby="edit-heading">
     <h2 id="edit-heading">{text.publication.edit}</h2>
-    <form class="demo-form" method="POST" action="?/save">
+    <form class="demo-form" method="POST" enctype="multipart/form-data" action="?/save">
       <input type="hidden" name="version" value={revision.number} />
-      {#if data.publicationOptions}<DraftFields options={data.publicationOptions} requireLink={isAccount} fields={form?.fields ?? revision.fields} />{/if}
+      {#if data.publicationOptions}<DraftFields options={data.publicationOptions} requireLink={isAccount} fields={{ ...(form?.fields ?? revision.fields), cover: revision.fields.cover }} />{/if}
       <button class="button" type="submit">{text.publication.saveRevision}</button>
     </form>
   </section>

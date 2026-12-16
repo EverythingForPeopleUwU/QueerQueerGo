@@ -83,12 +83,26 @@ jobs:
     needs: [backend, backend-integration, frontend]
     runs-on: ubuntu-latest
     concurrency:
-      group: staging-image
+      group: release-image
       cancel-in-progress: true
     permissions:
       contents: read
       packages: write
+      pull-requests: read
     steps:
+      - name: Verify the release pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          candidates=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --paginate --jq '.[] | .number')
+          for number in $candidates; do
+            if gh api "repos/$GITHUB_REPOSITORY/pulls/$number" |
+              jq -e --arg sha "$GITHUB_SHA" 'select(.base.ref == "main" and .merged and .merge_commit_sha == $sha and .merged_by.login == "arinyakawaiiUwU")' >/dev/null; then
+              exit 0
+            fi
+          done
+          echo "Release images require a pull request merged into main by Arina." >&2
+          exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Build and verify image
         env:
@@ -100,13 +114,27 @@ jobs:
             -t "$image:$GITHUB_SHA" .
           export QQG_IMAGE="$image:$GITHUB_SHA"
           export QQG_ORIGIN=http://localhost:5173 QQG_DB_PASSWORD="$(openssl rand -hex 32)"
-          cd deploy/staging
-          cp api.env.example api.env
-          cp web.env.example web.env
-          trap 'docker compose down -v' EXIT
-          docker compose up -d --wait --wait-timeout 120
-          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5173/creauthorix
-      - name: Publish staging image
+          (
+            cd deploy/staging
+            cp api.env.example api.env
+            cp web.env.example web.env
+            trap 'docker compose down -v' EXIT
+            docker compose up -d --wait --wait-timeout 120
+            curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5173/creauthorix
+          )
+          (
+            cd deploy/production
+            export QQG_PROD_DB_PASSWORD="$(openssl rand -hex 32)"
+            export QQG_AUTH_BRIDGE_KEY="$(openssl rand -hex 32)"
+            export QQG_SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA"
+            cp api.env.example api.env
+            cp web.env.example web.env
+            trap 'docker compose down -v' EXIT
+            docker compose up -d --wait --wait-timeout 120
+            curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5180/legal
+            curl --fail --silent --show-error --output /dev/null http://127.0.0.1:5180/account
+          )
+      - name: Publish tested image
         env:
           REPOSITORY: ${{ github.repository }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -114,6 +142,11 @@ jobs:
           image="ghcr.io/${REPOSITORY,,}"
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$image:$GITHUB_SHA"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          docker tag "$image:$GITHUB_SHA" "$image:staging"
-          docker push "$image:staging"
+          digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$image:$GITHUB_SHA")
+          [[ "$digest" =~ @sha256:[0-9a-f]{64}$ ]]
+          printf 'Tested image: `%s`\n\nSource revision: `%s`\n' "$digest" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+            docker tag "$image:$GITHUB_SHA" "$image:staging"
+            docker push "$image:staging"
+          fi

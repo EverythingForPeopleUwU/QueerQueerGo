@@ -17,6 +17,7 @@ import (
 	"net/mail"
 	"net/netip"
 	"strings"
+	"time"
 
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/publication"
 	"github.com/jackc/pgx/v5"
@@ -124,6 +125,13 @@ func (s *Service) SendEmailCode(ctx context.Context, address, client, previous s
 	if err := s.email.Send(ctx, address, code); err != nil {
 		// SMTP replies may contain recipient addresses or infrastructure details.
 		slog.Warn("SMTP could not deliver a sign-in code")
+		// Keep the failed attempt in the rate-limit accounting, but invalidate its code.
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		defer cancel()
+		if _, updateErr := s.pool.Exec(cleanup, `UPDATE publication_email_codes SET consumed=true WHERE token_hash=$1`, hash(attempt)); updateErr != nil {
+			slog.Warn("could not invalidate undelivered sign-in code")
+		}
+		return "", errors.New("could not send sign-in code")
 	}
 	return attempt, nil
 }

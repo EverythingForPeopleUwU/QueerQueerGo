@@ -1,0 +1,7 @@
+What data the catalog uses
+
+Username sign-in stores your private username, a password hash and recovery-code hashes. An email address is used for email sign-in. Google sign-in uses a Google identifier.
+
+The editorial team can see submissions, suggestions, drafts sent for review and verification contact details. Catalog visitors can see the published profile, including the chosen name, description and public link.
+
+You can hide your published profile from your account. Contact the editorial team to correct or delete data or withdraw consent.

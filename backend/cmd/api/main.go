@@ -57,7 +57,7 @@ func run(ctx context.Context) error {
 		return errors.New("public OIDC requires an HTTPS issuer")
 	}
 	var email *accounts.EmailConfig
-	if smtpAddress := os.Getenv("QQG_SMTP_ADDRESS"); smtpAddress != "" {
+	if smtpAddress := os.Getenv("QQG_SMTP_ADDRESS"); smtpAddress != "" && (!public || os.Getenv("QQG_ENABLE_PUBLIC_EMAIL") == "1") {
 		send, err := accounts.NewSMTP(accounts.SMTPConfig{
 			Address: smtpAddress, Mode: os.Getenv("QQG_SMTP_MODE"), Username: os.Getenv("QQG_SMTP_USERNAME"),
 			Password: os.Getenv("QQG_SMTP_PASSWORD"), From: os.Getenv("QQG_SMTP_FROM"),
@@ -75,7 +75,8 @@ func run(ctx context.Context) error {
 		}
 		discover, cancel := context.WithTimeout(ctx, 7*time.Second)
 		sessions, err := accounts.New(discover, pool, accounts.Config{
-			Issuer: issuer, ClientID: os.Getenv("QQG_OIDC_CLIENT_ID"), ClientSecret: os.Getenv("QQG_OIDC_CLIENT_SECRET"),
+			StaffOIDCOnly: public && os.Getenv("QQG_ENABLE_PUBLIC_GOOGLE") != "1",
+			Issuer:        issuer, ClientID: os.Getenv("QQG_OIDC_CLIENT_ID"), ClientSecret: os.Getenv("QQG_OIDC_CLIENT_SECRET"),
 			WebOrigin: webOrigin, EditorACR: os.Getenv("QQG_OIDC_EDITOR_ACR"), Email: email, LocalKey: bridgeKey,
 		})
 		cancel()
@@ -87,6 +88,9 @@ func run(ctx context.Context) error {
 			return err
 		}
 	}
+	maintenance, stopMaintenance := context.WithCancel(ctx)
+	defer stopMaintenance()
+	go pruneExpired(maintenance, func(job context.Context) error { return postgres.PruneExpiredCredentials(job, pool) })
 	handler, err := withSourceOffer(mux, os.Getenv("QQG_SOURCE_URL"), public)
 	if err != nil {
 		return err
@@ -118,6 +122,24 @@ func run(ctx context.Context) error {
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		return server.Shutdown(shutdown)
+	}
+}
+
+func pruneExpired(ctx context.Context, prune func(context.Context) error) {
+	ticker := time.NewTicker(10 * time.Minute)
+	defer ticker.Stop()
+	for ctx.Err() == nil {
+		job, cancel := context.WithTimeout(ctx, 10*time.Second)
+		err := prune(job)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			slog.Warn("could not prune expired credentials")
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
 	}
 }
 

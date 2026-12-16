@@ -41,8 +41,8 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <section class="demo-block" aria-labelledby="draft-heading">
   <h2 id="draft-heading">{copy.newCard}</h2>
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
-  <form class="demo-form" method="POST" action="?/create">
-    <label>{text.publication.slug} <input name="slug" value={form?.values?.slug ?? ''} required maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={text.publication.slugPlaceholder} /></label>
+  <form class="demo-form" method="POST" enctype="multipart/form-data" action="?/create">
+    <label>{text.publication.slug} <input name="slug" value={form?.values?.slug ?? ''} required maxlength="64" pattern="[a-z0-9]+([_\-][a-z0-9]+)*" placeholder={text.publication.slugPlaceholder} /></label>
     {#if data.publicationOptions}<DraftFields options={data.publicationOptions} requireLink={page.params.workspace === 'account'} fields={form?.values?.fields} />{/if}
     <button class="button primary" type="submit">{text.publication.createDraft}</button>
   </form>
