@@ -52,7 +52,11 @@ func run(ctx context.Context) error {
 		authorToken, editorToken); err != nil {
 		return err
 	}
+	staffPasswords := os.Getenv("QQG_STAFF_AUTH") == "password" || (public && os.Getenv("QQG_STAFF_AUTH") != "oidc")
 	issuer := os.Getenv("QQG_OIDC_ISSUER")
+	if staffPasswords {
+		issuer = ""
+	}
 	if public && issuer != "" && !strings.HasPrefix(issuer, "https://") {
 		return errors.New("public OIDC requires an HTTPS issuer")
 	}
@@ -75,8 +79,9 @@ func run(ctx context.Context) error {
 		}
 		discover, cancel := context.WithTimeout(ctx, 7*time.Second)
 		sessions, err := accounts.New(discover, pool, accounts.Config{
-			StaffOIDCOnly: public && os.Getenv("QQG_ENABLE_PUBLIC_GOOGLE") != "1",
-			Issuer:        issuer, ClientID: os.Getenv("QQG_OIDC_CLIENT_ID"), ClientSecret: os.Getenv("QQG_OIDC_CLIENT_SECRET"),
+			StaffPasswords: staffPasswords,
+			StaffOIDCOnly:  public && os.Getenv("QQG_ENABLE_PUBLIC_GOOGLE") != "1",
+			Issuer:         issuer, ClientID: os.Getenv("QQG_OIDC_CLIENT_ID"), ClientSecret: os.Getenv("QQG_OIDC_CLIENT_SECRET"),
 			WebOrigin: webOrigin, EditorACR: os.Getenv("QQG_OIDC_EDITOR_ACR"), Email: email, LocalKey: bridgeKey,
 		})
 		cancel()

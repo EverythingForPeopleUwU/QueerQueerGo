@@ -46,7 +46,11 @@ func canonicalUsername(username string) (string, error) {
 }
 
 func validPassword(username, password string) bool {
-	if !validPasswordInput(password) || utf8.RuneCountInString(password) < 15 {
+	return validPasswordAtLeast(username, password, 12)
+}
+
+func validPasswordAtLeast(username, password string, minLength int) bool {
+	if !validPasswordInput(password) || utf8.RuneCountInString(password) < minLength {
 		return false
 	}
 	folded := strings.ToLower(strings.TrimSpace(password))

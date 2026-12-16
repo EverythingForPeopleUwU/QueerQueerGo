@@ -39,6 +39,9 @@ func (s *Service) requireFounder(ctx context.Context, token string) error {
 }
 
 func (s *Service) Editors(ctx context.Context, token string) ([]EditorEntry, error) {
+	if s.staffPasswords {
+		return nil, ErrAccess
+	}
 	if err := s.requireFounder(ctx, token); err != nil {
 		return nil, err
 	}
@@ -69,6 +72,9 @@ func (s *Service) Editors(ctx context.Context, token string) ([]EditorEntry, err
 }
 
 func (s *Service) ChangeEditor(ctx context.Context, token, code string, invite bool) error {
+	if s.staffPasswords {
+		return ErrAccess
+	}
 	if err := s.requireFounder(ctx, token); err != nil {
 		return err
 	}

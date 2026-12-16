@@ -453,6 +453,19 @@
       "Другая площадка": "Other platform"
     }
   },
+  "staffPassword": {
+    "email": "Email",
+    "password": "Password",
+    "activate": "First sign-in or password reset",
+    "temporary": "Temporary password",
+    "newPassword": "New password",
+    "passwordHint": "Choose a distinct password of 15 to 128 characters.",
+    "invalid": "Check the email and password. For first sign-in or reset, use the temporary password in the form below.",
+    "invalidTarget": "Check the email and the selected action.",
+    "share": "Share this one-time password privately with the editor, together with",
+    "reset": "Reset password",
+    "expired": "Expired"
+  },
   "local": {
     "changePassword": "Change password",
     "currentPassword": "Current password",
@@ -466,7 +479,7 @@
     "usernameHint": "Use 3 to 32 characters. Start with a Latin letter or digit. Periods, hyphens and underscores are allowed.",
     "password": "Password",
     "newPassword": "New password",
-    "passwordHint": "Use 15 to 128 characters. You can use a long passphrase and a password manager.",
+    "passwordHint": "Use 12 to 128 characters. You can use a long passphrase and a password manager.",
     "code": "Recovery code",
     "codesTitle": "Recovery codes",
     "codesHint": "Save these codes somewhere safe. Each works once to set a new password. You can replace your codes in account settings.",

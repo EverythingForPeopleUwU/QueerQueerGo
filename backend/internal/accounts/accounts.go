@@ -40,6 +40,7 @@ var (
 )
 
 type Config struct {
+	StaffPasswords                                       bool
 	StaffOIDCOnly                                        bool
 	Issuer, ClientID, ClientSecret, WebOrigin, EditorACR string
 	Email                                                *EmailConfig
@@ -48,6 +49,7 @@ type Config struct {
 
 type Service struct {
 	staffOIDCOnly     bool
+	staffPasswords    bool
 	pool              *pgxpool.Pool
 	client            *http.Client
 	verifier          *oidc.IDTokenVerifier
@@ -82,8 +84,8 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 	if cfg.LocalKey != "" && len(cfg.LocalKey) < 32 {
 		return nil, errors.New("local sign-in requires an authentication bridge key of at least 32 characters")
 	}
-	if cfg.Issuer == "" {
-		return &Service{pool: pool, email: cfg.Email, localKey: cfg.LocalKey}, nil
+	if cfg.Issuer == "" || cfg.StaffPasswords {
+		return &Service{pool: pool, email: cfg.Email, localKey: cfg.LocalKey, staffPasswords: cfg.StaffPasswords && cfg.LocalKey != ""}, nil
 	}
 	if !validIssuer(cfg.Issuer) || cfg.ClientID == "" || cfg.ClientSecret == "" {
 		return nil, errors.New("configure QQG_OIDC_ISSUER, QQG_OIDC_CLIENT_ID and QQG_OIDC_CLIENT_SECRET")
@@ -118,10 +120,11 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg Config) (*Service, error) 
 
 func (s *Service) Methods() map[string]bool {
 	return map[string]bool{
-		"google":      s.verifier != nil && !s.staffOIDCOnly,
-		"staffGoogle": s.verifier != nil,
-		"email":       s.email != nil,
-		"local":       s.localKey != "",
+		"google":        s.verifier != nil && !s.staffOIDCOnly,
+		"staffGoogle":   s.verifier != nil,
+		"staffPassword": s.staffPasswords,
+		"email":         s.email != nil,
+		"local":         s.localKey != "",
 	}
 }
 
@@ -277,9 +280,12 @@ func (s *Service) Actor(ctx context.Context, token string) (publication.Actor, e
 		JOIN publication_accounts a ON a.id=s.account_id AND a.role=s.role
 		WHERE s.token_hash=$1 AND s.expires_at > now() AND (
             (s.local_auth AND $5 AND a.role IN ('member','author')) OR
-            (NOT s.local_auth AND ((a.issuer=$2 AND $2<>'') OR (a.issuer=$3 AND $4 AND a.role='member')))
+            (s.staff_auth AND $6 AND a.role='editor' AND EXISTS (
+                SELECT 1 FROM publication_staff_credentials c WHERE c.account_id=a.id AND c.temporary_until IS NULL
+            )) OR
+            (NOT s.local_auth AND NOT s.staff_auth AND ((a.issuer=$2 AND $2<>'') OR (a.issuer=$3 AND $4 AND a.role='member')))
         )`,
-		hash(token), s.issuer, emailIssuer, s.email != nil, s.localKey != "").Scan(&actor.ID, &actor.Role, &actor.Founder)
+		hash(token), s.issuer, emailIssuer, s.email != nil, s.localKey != "", s.staffPasswords).Scan(&actor.ID, &actor.Role, &actor.Founder)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrSession
 	}

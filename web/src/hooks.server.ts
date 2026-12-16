@@ -13,6 +13,9 @@ export const handle: Handle = ({ event, resolve }) => {
   if (event.url.pathname === '/account' || event.url.pathname.startsWith('/account/')) {
     event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' });
   }
+  if (event.url.pathname.startsWith('/staff/')) {
+    event.setHeaders({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' });
+  }
   const preference = event.cookies.get(localeCookie);
   event.locals.locale = isLocale(preference) ? preference : 'ru';
   return resolve(event, {

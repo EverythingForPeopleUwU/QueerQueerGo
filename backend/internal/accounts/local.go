@@ -45,6 +45,9 @@ func (s *Service) limitLocal(ctx context.Context, operation, client, subject str
 		}{
 			{"global", 240}, {operation + "\x00net\x00" + network, clientLimit}, {operation + "\x00subject\x00" + subject, 10},
 		}
+		if operation == "staff-password" {
+			limits[0].key = "staff-password-global"
+		}
 		if operation == "oidc-start" {
 			limits[0].key = "oidc-global"
 			limits = limits[:2]

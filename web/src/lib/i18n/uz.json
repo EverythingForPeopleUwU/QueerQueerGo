@@ -453,6 +453,19 @@
       "Другая площадка": "Boshqa platforma"
     }
   },
+  "staffPassword": {
+    "email": "Elektron pochta",
+    "password": "Parol",
+    "activate": "Birinchi kirish yoki parolni tiklash",
+    "temporary": "Vaqtinchalik parol",
+    "newPassword": "Yangi parol",
+    "passwordHint": "15 dan 128 gacha belgidan iborat alohida parol tanlang.",
+    "invalid": "Pochta manzili va parolni tekshiring. Birinchi kirish yoki tiklash uchun quyidagi shaklda vaqtinchalik paroldan foydalaning.",
+    "invalidTarget": "Pochta manzili va tanlangan amalni tekshiring.",
+    "share": "Bu bir martalik parol va quyidagi manzilni muharrirga shaxsan yuboring",
+    "reset": "Parolni tiklash",
+    "expired": "Muddati tugagan"
+  },
   "local": {
     "changePassword": "Parolni o'zgartirish",
     "currentPassword": "Joriy parol",
@@ -466,7 +479,7 @@
     "usernameHint": "3 dan 32 gacha belgi. Lotin harfi yoki raqamdan boshlang. Nuqta, chiziqcha va pastki chiziqdan foydalanish mumkin.",
     "password": "Parol",
     "newPassword": "Yangi parol",
-    "passwordHint": "15 dan 128 gacha belgi ishlating. Uzun ibora va parol menejeridan foydalanish mumkin.",
+    "passwordHint": "12 dan 128 gacha belgi ishlating. Uzun ibora va parol menejeridan foydalanish mumkin.",
     "code": "Tiklash kodi",
     "codesTitle": "Tiklash kodlari",
     "codesHint": "Kodlarni xavfsiz joyda saqlang. Har bir kod yangi parol o'rnatish uchun bir marta ishlaydi. Kodlarni sozlamalarda almashtira olasiz.",

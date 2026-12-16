@@ -24,29 +24,43 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
   {#if form?.saved}
     <p role="status">
-      {#if form.saved === 'invite'}{copy.invited} <code>/staff/sign-in</code>
+      {#if form.temporaryPassword}
+        {text.staffPassword.share} <code>/staff/sign-in</code><br />
+        <code>{form.temporaryPassword}</code> · {form.expires}
+      {:else if form.saved === 'invite'}{copy.invited} <code>/staff/sign-in</code>
       {:else}{copy.revoked}{/if}
     </p>
   {/if}
 
   <form method="POST" action="?/invite" class="invite">
+    {#if data.passwordMode}
+      <label for="invite-email">{text.staffPassword.email}</label>
+      <input id="invite-email" name="email" type="email" required maxlength="254" autocomplete="off" />
+    {:else}
     <label for="invite-code">{copy.code}</label>
     <p id="invite-hint">{copy.hint}</p>
     <input id="invite-code" name="code" aria-describedby="invite-hint" required maxlength="36" spellcheck="false" autocomplete="off" />
+    {/if}
     <button class="button primary" type="submit">{copy.invite}</button>
   </form>
 
   <h2>{copy.roster}</h2>
   {#if !data.editors.length}<p>{copy.empty}</p>{/if}
   <ul>
-    {#each data.editors as editor (editor.id)}
+    {#each data.editors as editor (editor.email ?? editor.id)}
       <li>
         <div>
-          <code>{editor.id}</code>
-          <p>{editor.status === 'active' ? copy.active : copy.pending} {editor.expiry ?? ''}</p>
+          <code>{editor.email ?? editor.id}</code>
+          <p>{editor.status === 'active' ? copy.active : editor.status === 'expired' ? text.staffPassword.expired : copy.pending} {editor.expiry ?? ''}</p>
         </div>
+        {#if data.passwordMode}
+          <form method="POST" action="?/reset">
+            <input type="hidden" name="email" value={editor.email} />
+            <button class="button" type="submit">{text.staffPassword.reset}</button>
+          </form>
+        {/if}
         <form method="POST" action="?/revoke">
-          <input type="hidden" name="code" value={editor.id} />
+          <input type="hidden" name={data.passwordMode ? "email" : "code"} value={editor.email ?? editor.id} />
           <button class="button" type="submit">{editor.status === 'active' ? copy.remove : copy.cancel}</button>
         </form>
       </li>

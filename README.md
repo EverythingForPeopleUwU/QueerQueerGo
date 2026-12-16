@@ -89,7 +89,7 @@ Leave both demo variables unset for ordinary operation. The account-based public
 
 Run the database setup command before starting the API so it applies the account migrations. Set `QQG_WEB_ORIGIN` and the same `QQG_AUTH_BRIDGE_KEY` in the API and web environments to enable local username and password sign-in. A private username is separate from the public creator name. New accounts and people adding local credentials receive one-time recovery codes. Store them privately. An existing member can add local credentials after a recent sign-in and keep the same account and profile ownership. In account settings, users can change their password and end all other sessions, replace their recovery codes with their current password, sign out all sessions, or delete a member account after a recent sign-in.
 
-On a public deployment, Google serves staff only by default, and email sign-in is disabled. Set `QQG_ENABLE_PUBLIC_GOOGLE=1` or `QQG_ENABLE_PUBLIC_EMAIL=1` in the API environment when enabling each public method. Local and staging sign-in settings continue to follow their configured providers. To enable Google sign-in, configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
+On production, the standard account uses a private username and password of 12 to 128 characters. Google and email sign-in are off by default. Local and staging deployments can opt into staff passwords using `QQG_STAFF_AUTH=password` in the API environment.
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
@@ -103,22 +103,18 @@ Set the adapter-node `ORIGIN` to the browser-facing origin when running behind a
 
 ### Editorial access
 
-The editorial sign-in is available directly at `/staff/sign-in`. Share the address privately. Staff sessions must start there, even if the same identity has previously used the regular account sign-in.
-
-After applying the migrations, provision the founder once from a trusted deployment shell. Use the exact issuer configured for sign-in and the stable OIDC subject verified for the founder's account. Use the same subject if promoting an existing editor. An email address is not an OIDC subject.
+Open `/staff/sign-in` directly. After deploying the approved image and applying migrations, set `QQG_FOUNDER_EMAIL` in the VPS production `api.env` and recreate the API to load it. From the production Compose directory, run the following in a private SSH session.
 
 ```sh
-cd backend
-go run ./cmd/access -subject '<founder OIDC subject>' -role founder
+sudo docker compose up -d --no-deps --wait api
+sudo docker compose exec -T api qqg-access -founder-password
 ```
 
-The database permits one founder and protects that identity from deletion, reassignment, and role changes. Repeating the command for the same identity is safe. Existing editors keep their access and use the dedicated sign-in. After provisioning, manage other editors from **Editorial team** in the founder's editorial workspace.
+The command prints a single-use password valid for 24 hours and keeps the existing founder account and role. Open **First sign-in or password reset** and enter the configured email, temporary password, and a new password of at least 15 characters. Repeat the command to recover founder access. Issuing another temporary password invalidates the previous password and ends all founder sessions.
 
-1. Ask the recipient for the invitation code in the dashboard of their existing Google-backed account. Use that code to create the invitation, then share `/staff/sign-in` privately. No email is sent.
-2. The invitation is valid for seven days and is accepted when that account signs in through the staff page with MFA. Ordinary account sign-in leaves it pending. With public Google sign-in disabled, this invitation flow requires an existing Google-backed member account.
-3. Cancel a pending invitation or revoke active editorial access from the team page. Revocation ends the account's sessions and restores its previous ordinary role, or member for an editor provisioned before this workflow. The account and its records are retained.
+The founder can invite, reset, and revoke editor access in **Editorial team**. Share the temporary password and `/staff/sign-in` privately. The recipient uses the same first sign-in form. Revocation and reset end existing editorial sessions. Staff credentials are separate from ordinary author accounts. The team page cannot modify founder access.
 
-An editor session requires a signed ID token with an `amr` claim containing `mfa`, or the exact `acr` configured in `QQG_OIDC_EDITOR_ACR`. For Google, publish and verify the OAuth app and enable Authentication strength claims in Google Auth Platform. Confirm the provider supplies MFA assurance before enabling editorial access. Role changes revoke existing sessions.
+Legacy staff OIDC can be restored with `QQG_STAFF_AUTH=oidc` and the previously configured provider on production. It still requires the signed MFA assurance. Password-based staff accounts require password mode.
 
 An editor approves a specific version only after the author consents and the editor records that they verified the linked platform account. Verification happens outside the app in this first workflow. Contact details or proof of account control are not requested in the public-card fields. Hiding the profile removes it from the catalog and the direct profile route. Set `QQG_EDITORIAL_EMAIL` in the web environment to an inbox the editorial team checks. Published profiles then show a contact link for correction or removal requests.
 
