@@ -7,13 +7,17 @@ package httpapi_test
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/accounts"
+	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/catalog"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/httpapi"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/postgres"
 	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/publication"
@@ -149,12 +153,62 @@ func TestStaffPasswordsAndAuthorSubmission(t *testing.T) {
 	const slug = "first-author"
 	fields := publication.Fields{Name: "First author", Description: "An original illustration project",
 		Languages: []string{"Русский"}, Topics: []string{"Иллюстрация"}, Cover: "culture", Platforms: []string{"Instagram"},
-		VerificationChannel: "public_contact", VerificationNote: "See artist contact", Link: "https://example.org/artist"}
+		VerificationChannel: "public_contact", VerificationNote: "See artist contact", Link: "https://example.org/artist", SocialLinks: []catalog.SocialLink{{Platform: "youtube", URL: "https://youtube.com/@firstauthor"}}}
 	request(http.MethodPost, profiles, author.Token, map[string]any{"slug": slug, "fields": fields}, http.StatusCreated)
 	request(http.MethodPost, profiles+"/"+slug+"/submit", author.Token, map[string]any{"version": 1, "consent": true}, http.StatusOK)
 	queue := request(http.MethodGet, profiles, editorSession.Token, nil, http.StatusOK)
 	if !bytes.Contains(queue, []byte(slug)) {
 		t.Fatal("submitted profile is missing from the editor queue")
+	}
+
+	const publicProfile = "/api/v1/creators/" + slug
+	request(http.MethodGet, publicProfile, "", nil, http.StatusNotFound)
+	request(http.MethodPost, profiles+"/"+slug+"/decision", editorSession.Token,
+		map[string]any{"version": 1, "decision": "approved", "verified": true}, http.StatusOK)
+	var public catalog.Profile
+	decode(request(http.MethodGet, publicProfile, "", nil, http.StatusOK), &public)
+	if public.Link != fields.Link || len(public.SocialLinks) != 1 || public.SocialLinks[0] != fields.SocialLinks[0] {
+		t.Fatal("approved social links were not projected into the catalog")
+	}
+
+	const intake = "/api/v1/intake"
+	editorial := map[string]any{"fields": fields, "confirmed": true, "proof": "upload:ZmFrZQ=="}
+	request(http.MethodPost, intake+"/editorial", editorSession.Token, editorial, http.StatusBadRequest)
+	var pngBytes bytes.Buffer
+	if err := png.Encode(&pngBytes, image.NewRGBA(image.Rect(0, 0, 8, 8))); err != nil {
+		t.Fatal(err)
+	}
+	editorial["proof"] = "upload:" + base64.StdEncoding.EncodeToString(pngBytes.Bytes())
+	request(http.MethodPost, intake+"/editorial", "", editorial, http.StatusUnauthorized)
+	request(http.MethodPost, intake+"/editorial", author.Token, editorial, http.StatusForbidden)
+	editorial["confirmed"] = false
+	request(http.MethodPost, intake+"/editorial", editorSession.Token, editorial, http.StatusBadRequest)
+	editorial["confirmed"] = true
+	var published struct{ Slug string }
+	decode(request(http.MethodPost, intake+"/editorial", editorSession.Token, editorial, http.StatusOK), &published)
+	var entry string
+	if err := pool.QueryRow(ctx, `SELECT intake_id::text FROM editorial_publication_consent WHERE creator_slug=$1`, published.Slug).Scan(&entry); err != nil {
+		t.Fatal(err)
+	}
+	evidence := intake + "/queue/" + entry + "/evidence"
+	request(http.MethodGet, evidence, author.Token, nil, http.StatusForbidden)
+	proof := request(http.MethodGet, evidence, editorSession.Token, nil, http.StatusOK)
+	if !bytes.HasPrefix(proof, []byte{0xff, 0xd8}) {
+		t.Fatal("consent proof was not stored as a sanitized JPEG")
+	}
+	request(http.MethodGet, "/api/v1/creators/"+published.Slug, "", nil, http.StatusOK)
+	request(http.MethodPost, intake+"/queue/"+entry+"/hide-publication", editorSession.Token, nil, http.StatusOK)
+	request(http.MethodGet, "/api/v1/creators/"+published.Slug, "", nil, http.StatusNotFound)
+	if _, err := pool.Exec(ctx, `UPDATE editorial_publication_consent SET remove_after=now() WHERE intake_id=$1`, entry); err != nil {
+		t.Fatal(err)
+	}
+	request(http.MethodGet, evidence, editorSession.Token, nil, http.StatusNotFound)
+	if err := postgres.PruneExpiredCredentials(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	var removed bool
+	if err := pool.QueryRow(ctx, `SELECT image IS NULL FROM editorial_publication_consent WHERE intake_id=$1`, entry).Scan(&removed); err != nil || !removed {
+		t.Fatal("expired consent proof was not deleted", err)
 	}
 
 	change("revoke", founderSession.Token, editor, http.StatusOK)

@@ -16,6 +16,8 @@ export interface IntakeRecord {
   fields: PublicationFields;
   expiresAt?: string;
   profileSlug?: string;
+  editorialSlug?: string;
+  editorialHidden?: boolean;
 }
 
 export interface Invitation {

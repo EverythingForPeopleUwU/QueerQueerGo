@@ -9,6 +9,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { facetList, messages } from '#lib/i18n/index.ts';
   import { page } from '$app/state';
   import { collectionPath, creatorPath } from '#lib/catalog.ts';
+  import SocialLinks from '#lib/components/SocialLinks.svelte';
   import Cover from '#lib/components/Cover.svelte';
   import type { PageProps } from './$types';
   const text = $derived(messages(page.data.locale));
@@ -46,9 +47,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     {/if}
     <aside class="side-notes" aria-labelledby="profile-meta-title">
       <h2 id="profile-meta-title">{text.profile.about}</h2>
-      {#if data.creator.link}
-        <a class="text-link" href={data.creator.link} rel="noreferrer">{text.common.openPlatform}</a>
-      {/if}
+      <div id="social-links"><SocialLinks creator={data.creator} /></div>
       <dl>
         <dt>{text.common.languages}</dt><dd>{facetList(text, 'language', data.creator.languages)}</dd>
         <dt>{text.common.topics}</dt><dd>{facetList(text, 'topic', data.creator.topics)}</dd>

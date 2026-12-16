@@ -106,6 +106,61 @@ func registerIntake(mux *http.ServeMux, store *postgres.Intake, authenticate fun
 		}
 		return store.InviteToAccount(ctx, actor, id, recipient, input.Fields)
 	}
+	publish := func(ctx context.Context, actor publication.Actor, w http.ResponseWriter, r *http.Request) (any, error) {
+		if actor.Role != publication.Editor {
+			return nil, publication.ErrForbidden
+		}
+		var id pgtype.UUID
+		if r.PathValue("id") != "" {
+			var err error
+			id, err = parseID(r)
+			if err != nil {
+				return nil, err
+			}
+		}
+		var input struct {
+			Fields    publication.Fields `json:"fields"`
+			Confirmed bool               `json:"confirmed"`
+			Proof     string             `json:"proof"`
+		}
+		if err := readPublicationJSONLimit(w, r, &input, 6*1024*1024); err != nil {
+			return nil, err
+		}
+		slug, err := store.PublishWithConsent(ctx, actor, id, input.Fields, input.Confirmed, input.Proof)
+		return map[string]string{"slug": slug}, err
+	}
+	register(http.MethodPost, "/editorial", publish)
+	register(http.MethodPost, "/queue/{id}/publish", publish)
+	register(http.MethodPost, "/queue/{id}/hide-publication", func(ctx context.Context, actor publication.Actor, _ http.ResponseWriter, r *http.Request) (any, error) {
+		id, err := parseID(r)
+		if err != nil {
+			return nil, err
+		}
+		return receipt, store.HideEditorialPublication(ctx, actor, id)
+	})
+	mux.HandleFunc("GET "+prefix+"/queue/{id}/evidence", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
+		defer cancel()
+		actor, status := authenticate(r.WithContext(ctx))
+		if status != 0 {
+			http.Error(w, http.StatusText(status), status)
+			return
+		}
+		id, err := parseID(r)
+		if err != nil {
+			writePublicationError(w, err)
+			return
+		}
+		image, err := store.EditorialConsent(ctx, actor, id)
+		if err != nil {
+			writePublicationError(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, _ = w.Write(image)
+	})
 	register(http.MethodPost, "/invitations", invite)
 	register(http.MethodPost, "/queue/{id}/invite", invite)
 	register(http.MethodPost, "/invitations/inspect", func(ctx context.Context, actor publication.Actor, w http.ResponseWriter, r *http.Request) (any, error) {

@@ -15,6 +15,14 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     fields?: PublicationFields; options: PublicationOptions; requireLink?: boolean; editorialInvitation?: boolean;
   } = $props();
   const copy = $derived(text.publication.verification);
+  let nextLinkID = 7;
+  let additions = $state<number[]>([]);
+  const socialPlatforms = ['instagram', 'tiktok', 'youtube', 'other'] as const;
+  const existing = $derived(fields?.socialLinks ?? []);
+  const rows = $derived([...existing.map((link, index) => ({ ...link, id: index })),
+    ...additions.map((id) => ({ id, platform: 'other', url: '' }))]);
+  let removed = $state<number[]>([]);
+  const visibleRows = $derived(rows.filter(({ id }) => !removed.includes(id)));
   let platforms = $derived([...new Set([...options.platforms, ...(fields?.platforms ?? [])])]);
 </script>
 
@@ -55,10 +63,30 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <fieldset class="verification-fields">
     <legend>{copy.title}</legend>
     {#if !editorialInvitation}<p>{copy.description}</p>{/if}
-    <label>{copy.publicLink}
+    <label>{text.social.primary}
       <input name="link" type="url" value={fields?.link ?? ''} required maxlength="480" placeholder="https://" aria-describedby="public-link-hint" />
     </label>
     <p id="public-link-hint">{copy.linkHint}</p>
+    <div class="extra-links">
+      {#each visibleRows as row (row.id)}
+        <div class="extra-link">
+          <label>{text.common.platforms}
+            <select name="socialPlatform" value={row.platform}>
+              {#each socialPlatforms as platform}
+                <option value={platform}>{text.social[platform]}</option>
+              {/each}
+            </select>
+          </label>
+          <label>{text.social.url}
+            <input name="socialURL" type="url" value={row.url} required maxlength="480" placeholder="https://" />
+          </label>
+          <button type="button" class="button" onclick={() => removed = [...removed, row.id]}>{text.social.remove}</button>
+        </div>
+      {/each}
+      {#if visibleRows.length < 7}
+        <button type="button" class="button" onclick={() => additions = [...additions, nextLinkID++]}>{text.social.add}</button>
+      {/if}
+    </div>
     {#if !editorialInvitation}
       <label>{copy.channel}
         <select name="verificationChannel" value={fields?.verificationChannel ?? 'platform'}>
@@ -84,6 +112,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 {/if}
 
 <style>
+  .extra-links { display:grid;gap:.75rem;justify-items:start; }
+  .extra-link { display:flex;flex-wrap:wrap;gap:.5rem;width:100%;align-items:end; }
+  .extra-link label:nth-child(2) { flex:1 1 12rem; }
   .self-labels { min-width: 0; border: 0; margin: 0; padding: 0; }
   .self-labels :global(label) { display: flex; align-items: flex-start; gap: 8px; padding-block: 4px; }
   .verification-fields { min-width: 0; display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }

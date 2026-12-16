@@ -41,10 +41,12 @@ func (s *Catalog) PublicationOptions(ctx context.Context) (catalog.Facets, error
 	return options, err
 }
 
-const creatorColumns = `c.slug, c.name, c.description, c.languages, c.topics, c.platforms, c.cover, COALESCE(w.title, '')`
+const creatorColumns = `c.slug, c.name, c.description, c.languages, c.topics, c.platforms, c.cover, COALESCE(w.title, ''), c.public_link,
+	COALESCE((SELECT r.fields->'socialLinks' FROM catalog_profile_revisions r
+		WHERE r.creator_slug=c.slug AND r.revision=c.published_revision), '[]'::jsonb)`
 
 func creatorFields(c *catalog.Creator) []any {
-	return []any{&c.Slug, &c.Name, &c.Description, &c.Languages, &c.Topics, &c.Platforms, &c.Cover, &c.FeaturedTitle}
+	return []any{&c.Slug, &c.Name, &c.Description, &c.Languages, &c.Topics, &c.Platforms, &c.Cover, &c.FeaturedTitle, &c.Link, &c.SocialLinks}
 }
 
 func scanCreator(row pgx.CollectableRow) (catalog.Creator, error) {
@@ -96,9 +98,9 @@ func (s *Catalog) Find(ctx context.Context, slug string) (catalog.Profile, bool,
 	var profile catalog.Profile
 	var work catalog.Work
 	var hasWork bool
-	fields := append(creatorFields(&profile.Creator), &profile.About, &profile.Link, &hasWork, &work.Title, &work.Format, &work.Summary, &work.Cover, &work.Paragraphs)
+	fields := append(creatorFields(&profile.Creator), &profile.About, &hasWork, &work.Title, &work.Format, &work.Summary, &work.Cover, &work.Paragraphs)
 	err := s.pool.QueryRow(ctx, `
-		SELECT `+creatorColumns+`, c.about, c.public_link, w.creator_slug IS NOT NULL,
+		SELECT `+creatorColumns+`, c.about, w.creator_slug IS NOT NULL,
 		       COALESCE(w.title, ''), COALESCE(w.format, ''), COALESCE(w.summary, ''), COALESCE(w.cover, ''), w.paragraphs
 		FROM catalog_creators c
 		LEFT JOIN catalog_featured_works w ON w.creator_slug = c.slug

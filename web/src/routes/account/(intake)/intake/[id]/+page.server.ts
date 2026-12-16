@@ -25,6 +25,13 @@ export const actions: Actions = {
     if (!result.ok) return fail(result.status, { error: result.message, values, recipient });
     return { invitation: invitationLink(result.value) };
   },
+  hidePublication: async (event) => {
+    await requireAccount(event, 'editor');
+    const path = 'queue/' + encodeURIComponent(event.params.id);
+    const result = await intakeRequest(event, path + '/hide-publication', {});
+    if (!result.ok) return fail(result.status, { error: result.message });
+    redirect(303, '/account/intake/' + encodeURIComponent(event.params.id));
+  },
   close: async (event) => {
     const result = await intakeRequest(event, 'queue/' + encodeURIComponent(event.params.id) + '/close', {});
     if (!result.ok) return fail(result.status, { error: result.message });

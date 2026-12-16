@@ -10,6 +10,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { creatorPath, type Creator } from '#lib/catalog.ts';
   import { facetList, messages } from '#lib/i18n/index.ts';
   import { page } from '$app/state';
+  import SocialLinks from '#lib/components/SocialLinks.svelte';
   import Cover from '#lib/components/Cover.svelte';
   const text = $derived(messages(page.data.locale));
 
@@ -76,6 +77,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
         {#if list}<span class="card-description">{creator.description}</span>{/if}
         {@render metadata(creator, !list)}
       </button>
+      <div class:card-social={!!creator.cover}>
+        <SocialLinks {creator} profileURL={creator.cover ? creatorPath(creator.slug, from) : undefined} />
+      </div>
     </li>
   {/each}
 </ul>
@@ -95,10 +99,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   </div>
   {#if selected}
     <div class="preview-body">
-      <Cover cover={selected.cover} />
+      <Cover cover={selected.cover} fullPhoto />
       <h2 id="preview-title">{selected.name}</h2>
       <p>{selected.description}</p>
       {@render metadata(selected, false)}
+      <SocialLinks creator={selected} />
       {#if selected.featuredTitle}<p class="teaser">{copy.featured} <strong>{selected.featuredTitle}</strong></p>{/if}
       <a class="button primary" href={creatorPath(selected.slug, from)} onclick={() => dialog.close()}>
         {copy.openProfile} <span aria-hidden="true">→</span>
@@ -106,3 +111,14 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     </div>
   {/if}
 </dialog>
+
+
+<style>
+  .creator-card { position:relative; }
+  .card-social { position:absolute;top:3px;right:3px;max-width:calc(100% - 6px); }
+  .list .card-social { --social-inset:2px; left:2px;right:auto;width:106px;top:2px; }
+  .list .creator-card + .creator-card .card-social { top:14px; }
+  .list .card-social :global(.overlay) { flex-wrap:wrap; }
+  .list .card-social :global(.overlay::before) { left:-2px; }
+  .list .card-social :global(.overlay a) { width:34px;height:32px; }
+</style>

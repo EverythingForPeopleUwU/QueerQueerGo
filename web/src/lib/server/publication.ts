@@ -72,9 +72,13 @@ export function readPublicationOptions(event: RequestEvent) {
 export function readFields(form: FormData): PublicationFields {
   const text = (name: string) => String(form.get(name) ?? '');
   const list = (name: string) => form.getAll(name).filter((part): part is string => typeof part === 'string').map((part) => part.trim()).filter(Boolean);
+  const socialPlatforms = form.getAll('socialPlatform');
+  const socialLinks = form.getAll('socialURL').map((url, index) => ({
+    platform: String(socialPlatforms[index] ?? ''), url: String(url).trim()
+  })).filter(({ url }) => url) as PublicationFields['socialLinks'];
   const contact = text('verificationChannel');
   return {
-    name: text('name'), description: text('description'), about: text('about'), link: text('link'), cover: '',
+    name: text('name'), description: text('description'), about: text('about'), link: text('link'), socialLinks, cover: '',
     languages: list('languages'), topics: list('topics'), platforms: list('platforms'),
     verificationChannel: contact ? contact as PublicationFields['verificationChannel'] : undefined,
     verificationNote: text('verificationNote') || undefined,
@@ -82,11 +86,16 @@ export function readFields(form: FormData): PublicationFields {
   };
 }
 
-export async function readCover(form: FormData, editing = false) {
-  const file = form.get('coverUpload');
+export async function readImage(form: FormData, field: string) {
+  const file = form.get(field);
   if (file instanceof File && file.size > 0) {
     if (file.size > 4 * 1024 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)) return null;
     return 'upload:' + Buffer.from(await file.arrayBuffer()).toString('base64');
   }
-  return editing && !form.has('removeCover') ? 'keep' : '';
+  return '';
+}
+
+export async function readCover(form: FormData, editing = false) {
+  const image = await readImage(form, 'coverUpload');
+  return image === '' && editing && !form.has('removeCover') ? 'keep' : image;
 }

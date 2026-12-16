@@ -3,7 +3,7 @@
 // Made by Arina with love <3
 // Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
-import type { CatalogResponse, Creator } from './catalog.ts';
+import type { CatalogResponse, Creator, SocialLink } from './catalog.ts';
 import type { Messages } from './i18n/index.ts';
 
 export type PublicationOptions = CatalogResponse['facets'];
@@ -13,6 +13,7 @@ export interface PublicationFields {
   description: string;
   about: string;
   link?: string;
+  socialLinks?: SocialLink[];
   verificationChannel?: 'platform' | 'public_contact';
   verificationNote?: string;
   selfLabels?: ('queer' | 'friendly' | 'ally')[];
