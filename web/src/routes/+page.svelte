@@ -20,6 +20,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     { art: 'encyclopedia', ...text.encyclopedia }
   ] as const);
   let selected = $state(0);
+  let hasInteracted = $state(false);
   const project = $derived(projects[selected]);
   let touchStart: { x: number; y: number } | undefined;
 
@@ -38,6 +39,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   }
 
   function choose(index: number) {
+    if (index !== selected) hasInteracted = true;
     selected = index;
     if (window.location.hash === '#encyclopedia' && index !== 2) replaceState('/#projects', page.state);
   }
@@ -90,18 +92,24 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       <button type="button" aria-pressed={selected === index} onclick={() => choose(index)}>{item.title}</button>
     {/each}
   </div>
-  <article class="project-feature" aria-live="polite" ontouchstart={startSwipe} ontouchend={finishSwipe} ontouchcancel={() => (touchStart = undefined)}>
-    <div>
-      {#if 'status' in project}<p class="eyebrow">{project.status}</p>{/if}
-      <h3>{project.title}</h3>
-      <p>{project.description}</p>
-      {#if 'href' in project}<a class="text-link" href={project.href}>{project.label} <span aria-hidden="true">→</span></a>{/if}
-    </div>
-    <ProjectArtwork project={project.art} />
+  <article class="project-feature" class:has-interacted={hasInteracted} ontouchstart={startSwipe} ontouchend={finishSwipe} ontouchcancel={() => (touchStart = undefined)}>
+    {#each projects as item, index (item.art)}
+      <div class="project-slide" class:is-current={index === selected} inert={index !== selected}>
+        <div>
+          {#if 'status' in item}<p class="eyebrow">{item.status}</p>{/if}
+          <h3>{item.title}</h3>
+          <p>{item.description}</p>
+          {#if 'href' in item}<a class="text-link" href={item.href}>{item.label} <span aria-hidden="true">→</span></a>{/if}
+        </div>
+        <ProjectArtwork project={item.art} />
+      </div>
+    {/each}
   </article>
   <div class="project-controls">
     <button type="button" aria-label={text.home.previous} onclick={() => move(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button>
-    <span class="sr-only">{formatMessage(text.home.position, { position: selected + 1, total: projects.length })}</span>
+    <span class="sr-only" aria-live="polite" aria-atomic="true">
+      {project.title} · {formatMessage(text.home.position, { position: selected + 1, total: projects.length })}
+    </span>
     <span aria-hidden="true" class="project-dots">
       {#each projects as item, index (item.art)}<span class:active={selected === index}></span>{/each}
     </span>
