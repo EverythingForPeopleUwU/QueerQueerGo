@@ -134,7 +134,6 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
   pointer-events:none;
   background:radial-gradient(ellipse 32% 47% at 67% 48%,var(--accent-haze),color-mix(in srgb,var(--accent-haze) 35%,transparent) 44%,transparent 100%) no-repeat;
 }
-.intro h1 { caret-color:transparent;user-select:none;cursor:default; }
 .intro p { color:var(--muted);margin-top:8px;font-size:1.04rem; }
 .search { display:flex;align-items:center;gap:6px;border:1px solid var(--field-line);border-radius:13px;padding:4px 4px 4px 14px;background:var(--white); }
 .search input { border:0;background:transparent;min-width:0;flex:1;min-height:41px;padding-inline:2px; }
