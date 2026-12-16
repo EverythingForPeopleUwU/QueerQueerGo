@@ -133,6 +133,38 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 			return map[string]bool{"ok": true}, sessions.ChangeEditor(ctx, bearer(r), data.Code, action == "invite")
 		})
 	}
+	for _, action := range []string{"sign-in", "activate"} {
+		register("POST "+authPrefix+"/staff/"+action, func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+			var data struct {
+				Email       string `json:"email"`
+				Password    string `json:"password"`
+				NewPassword string `json:"newPassword"`
+				Client      string `json:"client"`
+			}
+			if readPublicationJSON(w, r, &data) != nil {
+				return nil, accounts.ErrLogin
+			}
+			return sessions.StaffSignIn(ctx, data.Email, data.Password, data.NewPassword, data.Client, action == "activate")
+		})
+	}
+	register("GET "+authPrefix+"/staff/editors", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
+		return sessions.StaffEditors(ctx, bearer(r))
+	})
+	for _, action := range []string{"invite", "reset", "revoke"} {
+		register("POST "+authPrefix+"/staff/editors/"+action, func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+			var data struct {
+				Email string `json:"email"`
+			}
+			if readPublicationJSON(w, r, &data) != nil {
+				return nil, accounts.ErrEmail
+			}
+			invite, err := sessions.ChangeStaffEditor(ctx, bearer(r), data.Email, action)
+			if action == "revoke" {
+				return map[string]bool{"ok": true}, err
+			}
+			return invite, err
+		})
+	}
 	register("POST "+authPrefix+"/sign-out", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
 		return map[string]bool{"ok": true}, sessions.SignOut(ctx, bearer(r))
 	})

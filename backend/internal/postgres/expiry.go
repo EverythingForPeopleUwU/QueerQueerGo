@@ -14,6 +14,8 @@ import (
 // PruneExpiredCredentials enforces existing expiry periods even without sign-in traffic.
 func PruneExpiredCredentials(ctx context.Context, pool *pgxpool.Pool) error {
 	batch := []string{
+		`UPDATE publication_staff_credentials SET salt=NULL, password_hash=NULL
+			WHERE temporary_until<=now() AND password_hash IS NOT NULL`,
 		`DELETE FROM publication_sessions WHERE expires_at <= now()`,
 		`DELETE FROM publication_login_attempts WHERE expires_at <= now()`,
 		`DELETE FROM publication_email_codes WHERE issued_at <= now()-interval '1 hour'`,
