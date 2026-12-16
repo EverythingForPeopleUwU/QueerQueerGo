@@ -9,6 +9,9 @@ import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 
 export type AccountRole = 'member' | 'author' | 'editor';
 
+export const staffSignInPath = '/staff/sign-in';
+export const reviewEditorSignIn = () => env.QQG_REVIEW_EDITOR_SIGN_IN === '1';
+
 export const accountEnabled = () => Boolean(env.QQG_AUTH_BRIDGE_KEY && env.QQG_WEB_ORIGIN);
 
 function cookieSettings() {
@@ -79,6 +82,6 @@ export async function accountRole(event: RequestEvent) {
 
 export async function requireAccount(event: RequestEvent, expected: 'author' | 'editor') {
   const role = await accountRole(event);
-  if (!role) redirect(303, '/account');
+  if (!role) redirect(303, expected === 'editor' ? staffSignInPath : '/account');
   if (expected === 'editor' ? role !== 'editor' : role === 'editor') error(403, messages(event.locals.locale).errors.forbiddenSection);
 }

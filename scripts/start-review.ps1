@@ -21,6 +21,7 @@ $env:QQG_ADDR = "127.0.0.1:$ApiPort"
 $env:QQG_AUTH_BRIDGE_KEY = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 $env:QQG_OIDC_ISSUER = 'http://127.0.0.1:5199'
 $env:QQG_OIDC_CLIENT_ID = 'qqg-local-review'
+$env:QQG_REVIEW_EDITOR_SIGN_IN = '1'
 $env:QQG_OIDC_CLIENT_SECRET = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 Remove-Item Env:QQG_PUBLIC_DEPLOYMENT, Env:QQG_OIDC_EDITOR_ACR, Env:QQG_SMTP_ADDRESS,
     Env:QQG_DEMO_AUTHOR_TOKEN, Env:QQG_DEMO_EDITOR_TOKEN, Env:QQG_REVIEW_WITHOUT_MFA -ErrorAction SilentlyContinue
@@ -67,4 +68,6 @@ if (-not $ready) { throw 'The local review identity provider did not start.' }
 Start-Process powershell.exe -WorkingDirectory $backend -ArgumentList '-NoProfile', '-NoExit', '-Command', 'go run ./cmd/api'
 $webCommand = "npm ci; if" + ' ($LASTEXITCODE -eq 0) { npm run dev -- --host 127.0.0.1 --port ' + $WebPort + ' --strictPort }'
 Start-Process powershell.exe -WorkingDirectory $frontend -ArgumentList '-NoProfile', '-NoExit', '-Command', $webCommand
-Write-Host "After the API and frontend windows are ready, open $env:QQG_WEB_ORIGIN"
+Write-Host "After the API and frontend windows are ready:"
+Write-Host "Site:   $env:QQG_WEB_ORIGIN"
+Write-Host "Editor: ${env:QQG_WEB_ORIGIN}/staff/sign-in"

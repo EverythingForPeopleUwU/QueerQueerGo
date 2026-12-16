@@ -17,6 +17,10 @@
     "languageName": "Русский"
   },
   "account": {
+    "editorSignInTitle": "Вход в редакцию",
+    "editorSignIn": "Войти в редакцию",
+    "reviewEditorSignIn": "Войти тестовой редакторкой",
+    "editorSignInPurpose": "Для входа нужен аккаунт с ролью редакторки и подтверждением двухфакторной аутентификации.",
     "creatorCardTitle": "Моя карточка в CreAuthorix",
     "creatorCardDescription": "Подай заявку на свою карточку или проверь, на каком этапе она сейчас.",
     "suggestionDescription": "Отправь редакции ссылку на другого человека, которого стоит добавить в каталог.",

@@ -15,6 +15,10 @@
     "wordmark": "^^"
   },
   "account": {
+    "editorSignInTitle": "Editorial sign-in",
+    "editorSignIn": "Sign in to the editorial workspace",
+    "reviewEditorSignIn": "Sign in as the test editor",
+    "editorSignInPurpose": "Sign in with an editor account and multi-factor authentication.",
     "creatorCardTitle": "My CreAuthorix profile",
     "creatorCardDescription": "Apply to list your own profile or check the status of an application.",
     "suggestionDescription": "Send the editors a public profile link for someone else you think belongs in the catalog.",

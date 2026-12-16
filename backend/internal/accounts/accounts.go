@@ -142,7 +142,7 @@ func (s *Service) Start(ctx context.Context) (Login, error) {
 	return Login{Attempt: attempt, URL: s.oauth.AuthCodeURL(state, options...)}, nil
 }
 
-func (s *Service) Finish(ctx context.Context, attempt, state, code string) (Session, error) {
+func (s *Service) Finish(ctx context.Context, attempt, state, code string, editorOnly bool) (Session, error) {
 	if s.verifier == nil || !validSecret(attempt) || !validSecret(state) || code == "" || len(code) > 8192 {
 		return Session{}, ErrLogin
 	}
@@ -182,7 +182,10 @@ func (s *Service) Finish(ctx context.Context, attempt, state, code string) (Sess
 	var session Session
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		session, err = createSession(ctx, tx, s.issuer, idToken.Subject, func(role publication.Role) bool {
-			return role == publication.Member || role == publication.Author || (role == publication.Editor && editorMFA)
+			if role == publication.Editor {
+				return editorMFA
+			}
+			return !editorOnly && (role == publication.Member || role == publication.Author)
 		})
 		return err
 	})

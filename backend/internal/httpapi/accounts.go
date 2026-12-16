@@ -70,14 +70,15 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 	})
 	register("POST "+authPrefix+"/finish", func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 		var data struct {
-			Attempt string `json:"attempt"`
-			State   string `json:"state"`
-			Code    string `json:"code"`
+			Attempt    string `json:"attempt"`
+			State      string `json:"state"`
+			Code       string `json:"code"`
+			EditorOnly bool   `json:"editorOnly"`
 		}
 		if readPublicationJSON(w, r, &data) != nil {
 			return nil, accounts.ErrLogin
 		}
-		return sessions.Finish(ctx, data.Attempt, data.State, data.Code)
+		return sessions.Finish(ctx, data.Attempt, data.State, data.Code, data.EditorOnly)
 	})
 	register("GET "+authPrefix+"/methods", func(_ context.Context, _ http.ResponseWriter, _ *http.Request) (any, error) {
 		return sessions.Methods(), nil
