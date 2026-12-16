@@ -84,7 +84,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   letter-spacing:-.035em;
   white-space:nowrap;
 }
-.wordmark .marks { color:light-dark(#526126,#f3ffd1); }
+.wordmark .marks { color:light-dark(#793f58,#f3ffd1); }
 .main-nav { display:flex;align-items:center;gap:clamp(6px,2vw,20px); }
 .main-nav > a,.projects-menu summary {
   display:flex;
