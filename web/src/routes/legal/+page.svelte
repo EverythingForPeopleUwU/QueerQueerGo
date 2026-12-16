@@ -43,6 +43,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       <section id="principles" aria-labelledby="mission">
         <h2 id="mission">{mission.heading}</h2>
         <div class="legal-prose">{mission.body}</div>
+      </section>
+
+      <section aria-labelledby="data">
+        <h2 id="data">{policy.heading}</h2>
+        <div class="legal-prose">{policy.body}</div>
         <div class="legal-contact">
           {#if data.editorialEmail}<a class="text-link" href={'mailto:' + data.editorialEmail}>{copy.contact}</a>{/if}
           <a class="text-link" href={data.bugTracker}>{copy.bugs}</a>
