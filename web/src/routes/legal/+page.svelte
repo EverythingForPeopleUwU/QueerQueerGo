@@ -13,6 +13,14 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
   let { data }: PageProps = $props();
   const copy = $derived(text.legal);
+  const documents = import.meta.glob('/src/lib/legal/*/*.txt', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+  function section(locale: string, name: string) {
+    const [heading, ...body] = documents[`/src/lib/legal/${locale}/${name}.txt`].trimEnd().split('\n');
+    return { heading, body: body.join('\n').replace(/^\n/, '') };
+  }
+  const principles = $derived(section(page.data.locale, 'principles'));
+  const policy = $derived(section(page.data.locale, 'data'));
+  const license = $derived(section(page.data.locale, 'license'));
 </script>
 
 <svelte:head><title>{copy.title} · {text.common.brand}</title></svelte:head>
@@ -33,18 +41,8 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
     <div class="legal-copy">
       <section aria-labelledby="principles">
-        <h2 id="principles">{copy.principlesTitle}</h2>
-        <p>{copy.purpose}</p>
-        <p>{copy.minimization}</p>
-        <p>{copy.restrictedContent}</p>
-        <p>{copy.consent}</p>
-      </section>
-
-      <section aria-labelledby="data">
-        <h2 id="data">{copy.dataTitle}</h2>
-        <p>{copy.accountData}</p>
-        <p>{copy.profileData}</p>
-        <p>{copy.withdraw}</p>
+        <h2 id="principles">{principles.heading}</h2>
+        <div class="legal-prose">{principles.body}</div>
         <div class="legal-contact">
           {#if data.editorialEmail}<a class="text-link" href={'mailto:' + data.editorialEmail}>{copy.contact}</a>{/if}
           <a class="text-link" href={data.bugTracker}>{copy.bugs}</a>
@@ -53,9 +51,9 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       </section>
 
       <section aria-labelledby="license">
-        <h2 id="license">{copy.licenseTitle}</h2>
-        <p>{copy.creator}<br /><span lang="en">{text.footer.attribution}</span></p>
-        <p>{copy.licenseSummary}</p>
+        <h2 id="license">{license.heading}</h2>
+        <div class="legal-prose">{license.body}</div>
+        <p lang="en">{text.footer.attribution}</p>
         <ul class="legal-links">
           <li><a class="text-link" href="/legal/license" data-sveltekit-reload>{copy.license}</a></li>
           <li><a class="text-link" href="/legal/terms" data-sveltekit-reload>{copy.terms}</a></li>
@@ -78,6 +76,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   .legal-contents a { display:inline-flex;align-items:center;min-height:44px;color:var(--plum);text-underline-offset:.24em; }
   .legal-contents a:hover,.legal-links a:hover,.legal-contact a:hover { color:var(--ink); }
   .legal-copy { min-width:0;line-height:1.72;overflow-wrap:anywhere; }
+  .legal-prose { white-space:pre-wrap; }
   .legal-copy section { display:grid;gap:.95rem; }
   .legal-copy section + section { border-top:1px solid var(--line);margin-top:clamp(1.65rem,4vw,2.8rem);padding-top:clamp(1.35rem,3vw,2.15rem); }
   .legal-copy h2 { scroll-margin-top:1.25rem;font-size:clamp(1.38rem,2.6vw,2.15rem);letter-spacing:-.035em;line-height:1.25; }

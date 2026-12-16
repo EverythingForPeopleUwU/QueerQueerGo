@@ -49,6 +49,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   summary { min-height: 46px; padding: 10px 11px; cursor: pointer; overflow-wrap: anywhere; }
   .choices { max-height: 14rem; overflow-y: auto; padding: 0 8px 6px; }
   .choices label.choice { display: flex; align-items: center; gap: 9px; padding-inline: 4px; min-height: 44px; }
+  .choice input { flex:none; }
   .choices label.choice:hover { background: var(--blush); border-radius: 5px; }
   summary:focus-visible, input:focus-visible { outline: 2px solid var(--plum); outline-offset: 2px; }
 </style>

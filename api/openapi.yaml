@@ -100,7 +100,7 @@ paths:
               type: object
               required: [slug, fields]
               properties:
-                slug: { type: string, maxLength: 64, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+                slug: { type: string, maxLength: 64, pattern: '^[a-z0-9]+([-_][a-z0-9]+)*$' }
                 fields: { $ref: '#/components/schemas/PublicationFields' }
       responses:
         '201': { $ref: '#/components/responses/PublicationProfile' }
@@ -222,7 +222,7 @@ paths:
               type: object
               required: [slug, fields]
               properties:
-                slug: { type: string, maxLength: 64, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+                slug: { type: string, maxLength: 64, pattern: '^[a-z0-9]+([-_][a-z0-9]+)*$' }
                 fields: { $ref: '#/components/schemas/AccountPublicationFields' }
       responses:
         '201': { $ref: '#/components/responses/PublicationProfile' }
@@ -501,9 +501,22 @@ components:
         id: { type: string, format: uuid }
         origin: { type: string, enum: [community, editor] }
         state: { type: string, enum: [suggested, invited, claimed, declined, closed] }
-        fields: { $ref: '#/components/schemas/CreatorSuggestion' }
+        fields: { $ref: '#/components/schemas/IntakeFields' }
         expiresAt: { type: string, format: date-time }
         profileSlug: { type: string }
+    IntakeFields:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        about: { type: string }
+        languages: { type: array, items: { type: string } }
+        topics: { type: array, items: { type: string } }
+        platforms: { type: array, items: { type: string } }
+        cover: { type: string }
+        link: { type: string }
+        verificationChannel: { type: string }
+        verificationNote: { type: string }
     PublicationFields:
       type: object
       required: [name, description, languages, topics, cover]
@@ -514,7 +527,7 @@ components:
         languages: { type: array, minItems: 1, maxItems: 12, items: { type: string, maxLength: 60 } }
         topics: { type: array, minItems: 1, maxItems: 12, items: { type: string, maxLength: 60 } }
         platforms: { type: array, maxItems: 12, items: { type: string, maxLength: 60 } }
-        cover: { $ref: '#/components/schemas/Creator/properties/cover' }
+        cover: { type: string, description: 'Empty, a legacy preset, or upload: followed by base64 JPEG/PNG. On draft edit keep preserves the uploaded photo.' }
         link: { type: string, format: uri, maxLength: 480 }
         selfLabels:
           type: array
@@ -576,7 +589,7 @@ components:
           items: { type: string }
         cover:
           type: string
-          enum: [culture, games, science, audio, cinema, travel]
+          description: Empty, a legacy cover preset, or a sanitized JPEG data URI.
         featuredTitle: { type: string }
     Profile:
       allOf:

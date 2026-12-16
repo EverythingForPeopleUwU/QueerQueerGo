@@ -10,6 +10,9 @@ export const handle: Handle = ({ event, resolve }) => {
   if (event.route.id !== '/auth/callback') {
     event.setHeaders({ 'referrer-policy': 'same-origin' });
   }
+  if (event.url.pathname === '/account' || event.url.pathname.startsWith('/account/')) {
+    event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' });
+  }
   const preference = event.cookies.get(localeCookie);
   event.locals.locale = isLocale(preference) ? preference : 'ru';
   return resolve(event, {

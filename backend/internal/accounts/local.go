@@ -45,6 +45,10 @@ func (s *Service) limitLocal(ctx context.Context, operation, client, subject str
 		}{
 			{"global", 240}, {operation + "\x00net\x00" + network, clientLimit}, {operation + "\x00subject\x00" + subject, 10},
 		}
+		if operation == "oidc-start" {
+			limits[0].key = "oidc-global"
+			limits = limits[:2]
+		}
 		for _, limit := range limits {
 			mac := hmac.New(sha256.New, []byte(s.localKey))
 			mac.Write([]byte("local-attempt\x00" + limit.key))
@@ -326,6 +330,56 @@ func (s *Service) RenewRecoveryCodes(ctx context.Context, token, password, clien
 		return err
 	})
 	return codes, err
+}
+
+func (s *Service) ChangePassword(ctx context.Context, token, current, replacement, client string) (Session, error) {
+	actor, err := s.Actor(ctx, token)
+	if err != nil {
+		return Session{}, err
+	}
+	if err = s.limitLocal(ctx, "change-password", client, actor.ID); err != nil {
+		return Session{}, err
+	}
+	var session Session
+	err = s.withCurrentAccount(ctx, token, func(tx pgx.Tx, account string, role publication.Role, _ bool) error {
+		if role != publication.Member && role != publication.Author {
+			return ErrAccess
+		}
+		var username string
+		var salt, digest []byte
+		err := tx.QueryRow(ctx, `SELECT u.username, p.salt, p.password_hash
+			FROM publication_local_passwords p JOIN publication_account_usernames u USING (account_id)
+			WHERE p.account_id=$1`, account).Scan(&username, &salt, &digest)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrAccess
+		}
+		if err != nil {
+			return err
+		}
+		match, err := matchesPassword(ctx, current, salt, digest)
+		if err != nil {
+			return err
+		}
+		if !match {
+			return ErrLogin
+		}
+		if !validPassword(username, replacement) {
+			return ErrPassword
+		}
+		salt, digest, err = makePassword(ctx, replacement)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE publication_local_passwords SET salt=$2,password_hash=$3 WHERE account_id=$1`, account, salt, digest); err != nil {
+			return err
+		}
+		if err := revokeSessions(ctx, tx, account); err != nil {
+			return err
+		}
+		session, err = issueSession(ctx, tx, account, role, true)
+		return err
+	})
+	return session, err
 }
 
 func (s *Service) EndAllSessions(ctx context.Context, token string) error {

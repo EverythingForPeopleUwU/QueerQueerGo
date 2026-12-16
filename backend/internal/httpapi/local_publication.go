@@ -93,7 +93,7 @@ func registerPublication(mux *http.ServeMux, prefix string, service *publication
 			Slug   string             `json:"slug"`
 			Fields publication.Fields `json:"fields"`
 		}
-		if err := readPublicationJSON(w, r, &input); err != nil {
+		if err := readPublicationJSONLimit(w, r, &input, 6*1024*1024); err != nil {
 			return nil, err
 		}
 		if requireVerification && !input.Fields.HasVerificationContact() {
@@ -106,7 +106,7 @@ func registerPublication(mux *http.ServeMux, prefix string, service *publication
 			Version int                `json:"version"`
 			Fields  publication.Fields `json:"fields"`
 		}
-		if err := readPublicationJSON(w, r, &input); err != nil {
+		if err := readPublicationJSONLimit(w, r, &input, 6*1024*1024); err != nil {
 			return nil, err
 		}
 		if requireVerification && !input.Fields.HasVerificationContact() {
@@ -148,7 +148,11 @@ func registerPublication(mux *http.ServeMux, prefix string, service *publication
 }
 
 func readPublicationJSON(w http.ResponseWriter, r *http.Request, value any) error {
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 24*1024))
+	return readPublicationJSONLimit(w, r, value, 24*1024)
+}
+
+func readPublicationJSONLimit(w http.ResponseWriter, r *http.Request, value any, limit int64) error {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(value); err != nil {
 		return publication.ErrInvalid

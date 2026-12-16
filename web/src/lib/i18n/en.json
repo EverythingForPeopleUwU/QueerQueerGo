@@ -17,7 +17,7 @@
   "account": {
     "editorSignInTitle": "Editorial sign-in",
     "editorSignIn": "Sign in to the editorial workspace",
-    "reviewEditorSignIn": "Sign in as the test editor",
+    "reviewEditorSignIn": "Sign in as an editor",
     "editorSignInPurpose": "Sign in with an invited account or an account with editorial access, using multi-factor authentication (MFA).",
     "creatorCardTitle": "My CreAuthorix profile",
     "creatorCardDescription": "Apply to list your own profile or check the status of an application.",
@@ -60,6 +60,7 @@
     "backToCreator": "Back to the creator’s page"
   },
   "publication": {
+    "consent": "I agree to publish this specific version once the editorial team approves it.",
     "demoTitle": "Local publication test",
     "demoRoles": "Test roles",
     "demoAuthor": "Creator",
@@ -71,11 +72,13 @@
     "backToCards": "Back to your profiles",
     "openPublic": "View public profile",
     "hide": "Hide profile",
-    "consent": "I agree to publish this specific version once the editorial team approves it.",
     "submitReview": "Submit for review",
     "edit": "Edit profile",
     "saveRevision": "Save new version",
     "fields": {
+      "coverHint": "Upload your own JPEG or PNG photo up to 4 MB. It becomes public after you consent and the card is approved.",
+      "removeCover": "Remove photo",
+      "topicsHint": "You can select several topics for your blog.",
       "shortDescription": "Short description",
       "about": "About you",
       "contentLanguages": "Content languages",
@@ -257,7 +260,7 @@
       "closed": "Closed by the editorial team"
     },
     "invitationID": "Code for invitations",
-    "invitationIDHint": "If the editorial team wants to invite you, share this code with them. The invitation opens only in your account.",
+    "invitationIDHint": "Share this code with the editorial team if they offer to invite you. It binds the invitation to your account so it can only be accepted from your dashboard.",
     "recipient": "Creator’s code for invitations",
     "recipientHint": "Ask the creator to sign in and send their code from their account via a platform DM or public contact.",
     "recipientNotFound": "No eligible account matches that code. Confirm it with the creator.",
@@ -296,7 +299,7 @@
     "skip": "Skip to content",
     "label": "Sections",
     "home": "Home",
-    "projects": "Projects",
+    "projects": "Projects UwU",
     "collections": "Collections",
     "account": "Account",
     "theme": "Theme",
@@ -318,23 +321,12 @@
     "contentsData": "Data",
     "contentsLicense": "License",
     "title": "Principles, data and licensing",
-    "principlesTitle": "Why QueerQueerGo exists",
-    "purpose": "CreAuthorix helps you discover queer creators and creators who support LGBTQ+ people, including those just starting to build an audience.",
-    "consent": "The editorial team publishes a profile only after the creator directly consents to that specific version. Suggestions and invitations do not publish profiles.",
-    "dataTitle": "What data the catalog uses",
-    "accountData": "Username sign-in stores your private username, a password hash and recovery-code hashes. An email address is used for email sign-in. Google sign-in uses a Google identifier.",
-    "profileData": "The editorial team can see submissions, suggestions, drafts sent for review and verification contact details. Catalog visitors can see the published profile, including the chosen name, description and public link.",
-    "withdraw": "You can hide your published profile from your account. Contact the editorial team to correct or delete data or withdraw consent.",
     "contact": "Contact the editorial team",
     "bugs": "Report a site bug",
     "bugsHint": "The bug tracker is public. Send questions about profiles or personal data directly to the editorial team.",
-    "licenseTitle": "License and credits",
-    "creator": "Arina is the creator of QueerQueerGo.",
-    "licenseSummary": "QueerQueerGo is licensed under the GNU AGPL version 3 or later.",
     "license": "GNU AGPL-3.0 license text",
     "terms": "Additional attribution terms under Section 7(b)",
     "credits": "Creator and contributors",
-    "minimization": "You can read all public content without an account. We ask only for the data needed for the action you choose.",
     "restrictedContent": "ReloQueer may require user verification to view certain details about local organizations when needed to protect those organizations."
   },
   "catalog": {
@@ -346,9 +338,9 @@
       "other": "{count} profiles found"
     },
     "title": "CreAuthorix",
-    "description": "Find queer creators and creators who support LGBTQ+ people. Browse by language, topic or platform.",
+    "description": "Find queer creators and creators who support LGBTQ+ people. Browse by language, topic or platform!!",
     "open": "Find creators",
-    "intro": "Find someone to watch, read or listen to.",
+    "intro": "Find someone to watch, read or listen to ^-^",
     "searchPlaceholder": "Name or topic",
     "searchHint": "Name, topic or keyword",
     "search": "Search",
@@ -369,9 +361,9 @@
     "cards": "Cards",
     "list": "List",
     "collection": "Collection",
-    "noResults": "Nothing matched",
+    "noResults": "Nothing matched :/",
     "noResultsHint": "Try a different word or change the filters.",
-    "emptyCatalog": "The catalog is empty",
+    "emptyCatalog": "The catalog is empty at the moment :(. Hope there will be results asap!!",
     "emptyCatalogHint": "Published creator profiles will appear here.",
     "preview": {
       "title": "Quick preview",
@@ -381,32 +373,32 @@
     }
   },
   "home": {
-    "explore": "Explore projects",
+    "explore": "Explore projects!",
     "previous": "Previous project",
     "next": "Next project",
     "position": "{position} of {total}",
     "greeting": "welcome to",
     "place": "safe-place",
     "smile": ":3",
-    "description": "Discover queer creators and their work. ReloQueer and an LGBTQ+ encyclopedia are also in the works.",
+    "description": "Services helping to feel, that we are not alone. Make yourself at home <3.",
     "openCatalog": "Open the catalog",
     "aboutProjects": "About the projects",
     "greetingLanguage": "en"
   },
   "reloqueer": {
-    "inProgress": "In the works",
+    "inProgress": "Themes",
     "relocation": "Relocation",
     "protection": "International protection",
     "support": "Support",
     "title": "ReloQueer",
-    "status": "Coming soon",
+    "status": "Coming soon :33",
     "description": "A guide to relocation, international protection and support organizations for LGBTQ+ people.",
     "open": "About ReloQueer"
   },
   "encyclopedia": {
     "title": "Encyclopedia",
     "status": "Planned section",
-    "description": "Articles about LGBTQ+ topics with sources you can read and check."
+    "description": "Articles about LGBTQ+ topics with sources you can really quote."
   },
   "facets": {
     "language": {
@@ -462,6 +454,9 @@
     }
   },
   "local": {
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "passwordChanged": "Password changed. Sign in again on your other devices.",
     "signIn": "Sign in with a username",
     "register": "Create an account",
     "recover": "Recover access",

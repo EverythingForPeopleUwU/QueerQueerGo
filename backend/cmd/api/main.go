@@ -87,6 +87,9 @@ func run(ctx context.Context) error {
 			return err
 		}
 	}
+	maintenance, stopMaintenance := context.WithCancel(ctx)
+	defer stopMaintenance()
+	go pruneExpired(maintenance, func(job context.Context) error { return postgres.PruneExpiredCredentials(job, pool) })
 	handler, err := withSourceOffer(mux, os.Getenv("QQG_SOURCE_URL"), public)
 	if err != nil {
 		return err
@@ -118,6 +121,24 @@ func run(ctx context.Context) error {
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		return server.Shutdown(shutdown)
+	}
+}
+
+func pruneExpired(ctx context.Context, prune func(context.Context) error) {
+	ticker := time.NewTicker(10 * time.Minute)
+	defer ticker.Stop()
+	for ctx.Err() == nil {
+		job, cancel := context.WithTimeout(ctx, 10*time.Second)
+		err := prune(job)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			slog.Warn("could not prune expired credentials")
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
 	}
 }
 

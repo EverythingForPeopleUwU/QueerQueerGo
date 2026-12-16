@@ -117,9 +117,12 @@ func (s *Service) Methods() map[string]bool {
 	return map[string]bool{"google": s.verifier != nil, "email": s.email != nil, "local": s.localKey != ""}
 }
 
-func (s *Service) Start(ctx context.Context, editorOnly bool) (Login, error) {
+func (s *Service) Start(ctx context.Context, editorOnly bool, client string) (Login, error) {
 	if s.verifier == nil {
 		return Login{}, ErrAccess
+	}
+	if err := s.limitLocal(ctx, "oidc-start", client, ""); err != nil {
+		return Login{}, err
 	}
 	attempt, state, nonce, verifier := secret(), secret(), secret(), oauth2.GenerateVerifier()
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {

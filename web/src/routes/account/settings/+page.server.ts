@@ -5,7 +5,7 @@
 
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { messages } from '#lib/i18n/index.ts';
-import { accountRequest, accountRole, clearSession, signInMethods } from '#lib/server/accounts.ts';
+import { accountRequest, accountRole, clearSession, setSession, signInMethods } from '#lib/server/accounts.ts';
 import { clearInvitation } from '#lib/server/intake.ts';
 import { clearEmailAttempt } from '#lib/server/email-sign-in.ts';
 import { localFailure, privateAccountHeaders } from '#lib/server/local-sign-in.ts';
@@ -46,6 +46,18 @@ async function end(event: RequestEvent, operation: 'sign-out-all' | 'delete') {
 }
 
 export const actions: Actions = {
+  changePassword: async (event) => {
+    const form = await event.request.formData();
+    const response = await accountRequest(event, 'local/change-password', {
+      password: String(form.get('password') ?? ''),
+      newPassword: String(form.get('newPassword') ?? ''),
+      client: event.getClientAddress()
+    });
+    if (!response?.ok) return localFailure(event, response);
+    const { token, maxAge } = await response.json();
+    setSession(event, token, maxAge);
+    return { passwordChanged: true };
+  },
   attach: (event) => updateCodes(event, 'attach'),
   renew: (event) => updateCodes(event, 'codes'),
   endAll: (event) => end(event, 'sign-out-all'),

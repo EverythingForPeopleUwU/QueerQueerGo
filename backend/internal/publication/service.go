@@ -43,7 +43,7 @@ var (
 	ErrConsent             = errors.New("publication_consent_required")
 	ErrVerification        = errors.New("publication_verification_required")
 	ErrVerificationContact = errors.New("publication_verification_contact_required")
-	slugPattern            = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	slugPattern            = regexp.MustCompile(`^[a-z0-9]+([-_][a-z0-9]+)*$`)
 )
 
 type Actor struct {
@@ -151,10 +151,17 @@ func NewDraft(actor Actor, slug string, fields Fields) (Profile, error) {
 }
 
 func (s *Service) Edit(ctx context.Context, actor Actor, slug string, version int, fields Fields) (Profile, error) {
+	keepCover := fields.Cover == "keep"
+	if keepCover {
+		fields.Cover = ""
+	}
 	if !fields.Normalize() {
 		return Profile{}, ErrInvalid
 	}
 	return s.authorUpdate(ctx, actor, slug, func(p *Profile) error {
+		if keepCover && strings.HasPrefix(p.Revision.Fields.Cover, coverPrefix) {
+			fields.Cover = p.Revision.Fields.Cover
+		}
 		if p.Revision.Number != version || p.Revision.State == Submitted {
 			return ErrConflict
 		}
@@ -293,8 +300,12 @@ func (fields *Fields) Normalize() bool {
 		}
 	}
 	if fields.Name == "" || fields.Description == "" || !valid(fields.Name, 100) ||
-		!valid(fields.Description, 240) || !valid(fields.About, 3000) ||
-		!slices.Contains([]string{"culture", "games", "science", "audio", "cinema", "travel"}, fields.Cover) {
+		!valid(fields.Description, 240) || !valid(fields.About, 3000) {
+		return false
+	}
+	var coverOK bool
+	fields.Cover, coverOK = normalizeCover(fields.Cover)
+	if !coverOK {
 		return false
 	}
 	for _, values := range []*[]string{&fields.Languages, &fields.Topics, &fields.Platforms} {

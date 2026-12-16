@@ -12,8 +12,8 @@ const intentCookie = 'qqg-after-login';
 const callbackPath = '/auth/callback';
 
 export async function startOIDCSignIn(event: RequestEvent, intent?: 'suggest' | 'editor') {
-  const response = await accountRequest(event, 'start', { editorOnly: intent === 'editor' });
-  if (!response?.ok) return fail(503, { error: messages(event.locals.locale).errors.signInTryLater });
+  const response = await accountRequest(event, 'start', { editorOnly: intent === 'editor', client: event.getClientAddress() });
+  if (!response?.ok) return fail(response?.status === 429 ? 429 : 503, { error: messages(event.locals.locale).errors.signInTryLater });
   const result = await response.json();
   setAttempt(event, result.attempt);
   if (intent) {

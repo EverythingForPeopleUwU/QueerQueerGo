@@ -173,3 +173,43 @@ func TestAttachLocalPreservesAccountAndDeletionRemovesItsRecords(t *testing.T) {
 		}
 	}
 }
+
+func TestPasswordChangeRotatesCurrentSessionAndRevokesOtherSessions(t *testing.T) {
+	pool := testDatabase(t, false)
+	ctx := t.Context()
+	service, err := accounts.New(ctx, pool, accounts.Config{WebOrigin: "http://localhost:5173", LocalKey: strings.Repeat("a", 32)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const username, client = "password-test", "127.0.0.1"
+	const oldPassword, newPassword = "amber lamps cross the river", "new lamps light another river"
+	current, err := service.RegisterLocal(ctx, username, oldPassword, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := service.SignInLocal(ctx, username, oldPassword, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.ChangePassword(ctx, current.Token, newPassword, oldPassword, client); !errors.Is(err, accounts.ErrLogin) {
+		t.Fatalf("incorrect password: %v", err)
+	}
+	rotated, err := service.ChangePassword(ctx, current.Token, oldPassword, newPassword, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, token := range []string{current.Token, other.Token} {
+		if _, err := service.Actor(ctx, token); !errors.Is(err, accounts.ErrSession) {
+			t.Fatalf("old session remained active: %v", err)
+		}
+	}
+	if _, err := service.Actor(ctx, rotated.Token); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.SignInLocal(ctx, username, oldPassword, client); !errors.Is(err, accounts.ErrLogin) {
+		t.Fatalf("old password still accepted: %v", err)
+	}
+	if _, err := service.SignInLocal(ctx, username, newPassword, client); err != nil {
+		t.Fatal(err)
+	}
+}

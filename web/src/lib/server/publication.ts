@@ -74,10 +74,19 @@ export function readFields(form: FormData): PublicationFields {
   const list = (name: string) => form.getAll(name).filter((part): part is string => typeof part === 'string').map((part) => part.trim()).filter(Boolean);
   const contact = text('verificationChannel');
   return {
-    name: text('name'), description: text('description'), about: text('about'), link: text('link'), cover: text('cover') as Creator['cover'],
+    name: text('name'), description: text('description'), about: text('about'), link: text('link'), cover: '',
     languages: list('languages'), topics: list('topics'), platforms: list('platforms'),
     verificationChannel: contact ? contact as PublicationFields['verificationChannel'] : undefined,
     verificationNote: text('verificationNote') || undefined,
     selfLabels: list('selfLabels') as PublicationFields['selfLabels']
   };
+}
+
+export async function readCover(form: FormData, editing = false) {
+  const file = form.get('coverUpload');
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 4 * 1024 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)) return null;
+    return 'upload:' + Buffer.from(await file.arrayBuffer()).toString('base64');
+  }
+  return editing && !form.has('removeCover') ? 'keep' : '';
 }

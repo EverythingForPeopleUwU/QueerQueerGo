@@ -10,7 +10,7 @@ export interface Creator {
   languages: string[];
   topics: string[];
   platforms: string[];
-  cover: 'culture' | 'games' | 'science' | 'audio' | 'cinema' | 'travel';
+  cover: string;
   featuredTitle?: string;
 }
 

@@ -8,6 +8,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <script lang="ts">
   import { messages } from '#lib/i18n/index.ts';
   import { page } from '$app/state';
+  import { replaceState } from '$app/navigation';
   import { onMount } from 'svelte';
   import DraftPreview from '#lib/components/publication/DraftPreview.svelte';
   import type { PageProps } from './$types';
@@ -19,6 +20,8 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   onMount(() => {
     const code = window.location.hash.slice(1);
     if (/^[A-Za-z0-9_-]{43}$/.test(code)) {
+      // Drop the personal link fragment before submitting the code.
+      replaceState(window.location.pathname + window.location.search, page.state);
       codeInput.value = code;
       opener.requestSubmit();
     }

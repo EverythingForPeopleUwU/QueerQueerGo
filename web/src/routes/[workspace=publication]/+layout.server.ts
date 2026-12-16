@@ -10,7 +10,6 @@ import type { LayoutServerLoad } from './$types';
 export const load: LayoutServerLoad = async (event) => {
   const isEditor = event.route.id?.endsWith('/editor');
   const isAccount = event.params.workspace === 'account';
-  if (isAccount && isEditor) event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' });
   const session = isAccount ? await requireAccount(event, isEditor ? 'editor' : 'author') : null;
   return {
     founder: session?.founder ?? false,

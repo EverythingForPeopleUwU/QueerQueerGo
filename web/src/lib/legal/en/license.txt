@@ -1,0 +1,5 @@
+License and credits
+
+Arina is the creator of QueerQueerGo.
+
+QueerQueerGo is licensed under the GNU AGPL version 3 or later.

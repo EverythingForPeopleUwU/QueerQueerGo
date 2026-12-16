@@ -17,7 +17,7 @@ RUN npm run build
 
 FROM node:24-bookworm-slim
 WORKDIR /app
-ENV NODE_ENV=production
+ENV NODE_ENV=production BODY_SIZE_LIMIT=5M
 COPY --from=backend /out/ /usr/local/bin/
 COPY --from=frontend /src/web/build/ ./build/
 COPY --from=frontend /src/web/package.json ./

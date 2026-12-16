@@ -69,12 +69,13 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 	}
 	register("POST "+authPrefix+"/start", func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 		var data struct {
-			EditorOnly bool `json:"editorOnly"`
+			EditorOnly bool   `json:"editorOnly"`
+			Client     string `json:"client"`
 		}
 		if readPublicationJSON(w, r, &data) != nil {
 			return nil, accounts.ErrLogin
 		}
-		return sessions.Start(ctx, data.EditorOnly)
+		return sessions.Start(ctx, data.EditorOnly, data.Client)
 	})
 	register("POST "+authPrefix+"/finish", func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 		var data struct {
@@ -140,10 +141,11 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 		return map[string]string{"username": username}, err
 	})
 	type localInput struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-		Client   string `json:"client"`
-		Code     string `json:"code"`
+		Username    string `json:"username"`
+		Password    string `json:"password"`
+		NewPassword string `json:"newPassword"`
+		Client      string `json:"client"`
+		Code        string `json:"code"`
 	}
 	localRoutes := map[string]func(context.Context, string, localInput) (any, error){
 		"register": func(ctx context.Context, _ string, in localInput) (any, error) {
@@ -158,6 +160,9 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 		"attach": func(ctx context.Context, token string, in localInput) (any, error) {
 			codes, err := sessions.AttachLocal(ctx, token, in.Username, in.Password, in.Client)
 			return map[string][]string{"codes": codes}, err
+		},
+		"change-password": func(ctx context.Context, token string, in localInput) (any, error) {
+			return sessions.ChangePassword(ctx, token, in.Password, in.NewPassword, in.Client)
 		},
 		"codes": func(ctx context.Context, token string, in localInput) (any, error) {
 			codes, err := sessions.RenewRecoveryCodes(ctx, token, in.Password, in.Client)
