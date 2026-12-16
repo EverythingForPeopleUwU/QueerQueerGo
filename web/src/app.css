@@ -157,7 +157,6 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
 .cover[data-cover='travel'] { --tile:100% 100%; }
 .catalog { padding-top:4px;scroll-margin-top:16px; }
 .catalog-bar { display:flex;align-items:center;justify-content:space-between;gap:15px;padding-bottom:11px;border-bottom:1px solid var(--line); }
-.collection-label { color:var(--plum); }
 .results-title { display:flex;align-items:baseline;gap:12px;flex-wrap:wrap; }
 .results-title h2 { font-size:1.05rem; }
 .chips { display:flex;flex-wrap:wrap;gap:6px;margin-top:10px; }
@@ -223,7 +222,7 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
 .teaser { border-top:1px solid var(--line);padding-top:9px;color:var(--muted); }
 @media (prefers-reduced-motion:no-preference) {
   :root { --motion-quick:140ms;--motion-enter:190ms;--motion-ease:cubic-bezier(.2,.7,.3,1); }
-  .button,.switch a,.theme-cycle,.project-controls button,.project-picker button,.filter-toggle,.projects-panel a,.language-picker select,.card-name,.collection-entry a,.search {
+  .button,.switch a,.theme-cycle,.project-controls button,.project-picker button,.filter-toggle,.projects-panel a,.language-picker select,.card-name,.collections-link,.search {
     transition:background-color var(--motion-quick) ease-out,border-color var(--motion-quick) ease-out,color var(--motion-quick) ease-out,transform var(--motion-quick) var(--motion-ease);
   }
   .button:active,.switch a:active,.theme-cycle:active,.project-controls button:active,.project-picker button:active { transform:translateY(1px); }
@@ -236,8 +235,6 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
   .project-feature .text-link:focus-visible span { translate:3px 0; }
   .filters select,.filters select::picker-icon { transition:border-color var(--motion-quick) ease-out,rotate var(--motion-quick) var(--motion-ease); }
   .theme-cycle.has-changed svg { animation:theme-icon-enter var(--motion-quick) var(--motion-ease) both; }
-  .collection-entry a > [aria-hidden='true'] { transition:translate var(--motion-quick) var(--motion-ease); }
-  .collection-entry a:is(:hover,:focus-visible) > [aria-hidden='true'] { translate:3px 0; }
   .preview[open]::backdrop { animation:backdrop-enter var(--motion-enter) ease-out both; }
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
@@ -286,7 +283,6 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
 }
 @media (max-width:365px) {
   .wrap { width:calc(100% - 28px); }
-  .collection-entry { font-size:.84rem; }
 }
 
 .footer-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
@@ -358,16 +354,13 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
 .collection-hero .cover { border-radius:12px; }
 .search-row { display:flex;align-items:center;gap:.6rem 1rem;grid-column:1 / -1; }
 .search-row .search { flex:1;min-width:0; }
+.search-actions { display:flex;align-items:center;flex-wrap:wrap;gap:.15rem .4rem; }
+.collections-link { display:inline-flex;align-items:center;min-height:44px;padding:0 .65rem;font-size:.91rem;color:var(--plum);border-radius:9px;text-underline-offset:.24em; }
+.collections-link:is(:hover,:focus-visible) { background:var(--blush); }
 .search-row .filter-toggle { display:inline-flex;align-items:center;gap:.5rem;min-height:44px;background:transparent;border:1px solid transparent;border-radius:9px;padding:0 .65rem; }
 .search-row .filter-toggle:hover { background:var(--blush); }
 .search-row .filter-toggle svg,.search-icon { width:20px;height:20px; }
 .search-icon { display:none; }
-.collection-entry a { display:grid;grid-template-columns:clamp(68px,16vw,132px) minmax(0,1fr) auto;align-items:center;gap:clamp(.6rem,2vw,1.1rem);padding:.45rem .85rem .45rem .45rem;border-radius:12px;background:var(--blush); }
-.collection-entry a:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--blush) 91%,var(--plum)); }
-.collection-entry a:hover strong { text-decoration:underline;text-underline-offset:.18em; }
-.collection-entry small,.collection-entry strong { display:block; }
-.collection-entry .cover { aspect-ratio:2;border-radius:8px; }
-.collection-entry { margin:1rem 0; }
 .preview-head { position:sticky;top:0;z-index:1;background:var(--paper); }
 .profile-header { border-radius:16px;padding:clamp(.8rem,2.5vw,1.4rem);background:var(--white); }
 @media(max-width:1050px) {

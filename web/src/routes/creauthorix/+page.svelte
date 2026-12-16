@@ -10,7 +10,6 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { catalogPath, catalogRoot, collectionPath, filterKeys, type FilterKey } from '#lib/catalog.ts';
   import { messages, formatCount, formatMessage, facetLabel } from '#lib/i18n/index.ts';
   import SimplePicker from '#lib/components/SimplePicker.svelte';
-  import Cover from '#lib/components/Cover.svelte';
   import CreatorResults from '#lib/components/CreatorResults.svelte';
   import type { PageProps } from './$types';
   const text = $derived(messages(page.data.locale));
@@ -60,10 +59,15 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
         </button>
       </form>
     {/key}
-    <button class="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filters" onclick={() => (filtersOpen = !filtersOpen)}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M8 4v4m8 2v4m-7 2v4"/></svg>
-      {copy.filterToggle}{#if activeFilters.length} <span>{activeFilters.length}</span>{/if}
-    </button>
+    <div class="search-actions">
+      <button class="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="filters" onclick={() => (filtersOpen = !filtersOpen)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M8 4v4m8 2v4m-7 2v4"/></svg>
+        {copy.filterToggle}{#if activeFilters.length} <span>{activeFilters.length}</span>{/if}
+      </button>
+      {#if data.collectionTitle}
+        <a class="collections-link" href={collectionPath}>{text.navigation.collections}</a>
+      {/if}
+    </div>
   </div>
 </div>
 
@@ -91,15 +95,6 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
         <a class="button" aria-label={formatMessage(copy.removeFilter, { name: facetLabel(text, key, data.filters[key]) })} href={clearCriteria([key])}>{facetLabel(text, key, data.filters[key])} ×</a>
       {/each}
       <a class="text-link" href={clearCriteria(filterKeys)}>{copy.resetFilters}</a>
-    </div>
-  {/if}
-  {#if data.collectionTitle && !data.query && !activeFilters.length}
-    <div class="collection-entry">
-      <a href={collectionPath}>
-        <Cover cover="culture" />
-        <span><small class="collection-label">{copy.collection}</small><strong>{data.collectionTitle}</strong></span>
-        <span aria-hidden="true">→</span>
-      </a>
     </div>
   {/if}
   <div class="catalog-bar">
