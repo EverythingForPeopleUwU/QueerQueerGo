@@ -15,9 +15,10 @@ export const load: PageServerLoad = async (event) => {
   event.setHeaders({ 'cache-control': 'no-store' });
   const session = await accountSession(event);
   const role = session?.role ?? null;
+  if (role === 'editor') redirect(303, '/account/editor');
   const methods = role ? null : await signInMethods(event);
   if (methods && reviewEditorSignIn()) methods.google = false;
-  return { enabled: accountEnabled(), role, methods, invitationID: role !== 'editor' ? session?.invitationID : undefined, signInFailed: event.url.searchParams.has('sign-in-failed'),
+  return { enabled: accountEnabled(), role, methods, invitationID: session?.invitationID, signInFailed: event.url.searchParams.has('sign-in-failed'),
     deleted: event.url.searchParams.get('deleted') === '1', suggest: event.url.searchParams.get('next') === 'suggest', invitationPending: Boolean(inviteCode(event)) };
 };
 

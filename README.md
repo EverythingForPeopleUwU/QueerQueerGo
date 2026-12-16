@@ -93,13 +93,22 @@ Google and email remain separately configurable. To enable Google sign-in, confi
 
 Set the adapter-node `ORIGIN` to the browser-facing origin when running behind a reverse proxy. Public sign-in requires HTTPS. The default screen is `/account`. Signing in for the first time creates a member account. A member can use **Я авторикс** to create and submit their own profile. The private sign-in handoff and the session credentials are not part of the public catalog API.
 
-Assign or revoke editor access using the exact issuer and stable OIDC subject from the trusted identity provider, not an email address:
+### Editorial access
+
+The editorial sign-in is available directly at `/staff/sign-in`. Share the address privately. Staff sessions must start there, even if the same identity has previously used the regular account sign-in.
+
+After applying the migrations, provision the founder once from a trusted deployment shell. Use the exact issuer configured for sign-in and the stable OIDC subject verified for the founder's account. Use the same subject if promoting an existing editor. An email address is not an OIDC subject.
 
 ```sh
 cd backend
-go run ./cmd/access -subject '<provider subject>' -role editor
-go run ./cmd/access -subject '<provider subject>' -role disabled
+go run ./cmd/access -subject '<founder OIDC subject>' -role founder
 ```
+
+The database permits one founder and protects that identity from deletion, reassignment, and role changes. Repeating the command for the same identity is safe. Existing editors keep their access and use the dedicated sign-in. After provisioning, manage other editors from **Editorial team** in the founder's editorial workspace.
+
+1. Ask the recipient for the invitation code in the dashboard of their existing Google-backed account. Use that code to create the invitation, then share `/staff/sign-in` privately. No email is sent.
+2. The invitation is valid for seven days and is accepted when that account signs in through the staff page with MFA. Ordinary account sign-in leaves it pending.
+3. Cancel a pending invitation or revoke active editorial access from the team page. Revocation ends the account's sessions and restores its previous ordinary role, or member for an editor provisioned before this workflow. The account and its records are retained.
 
 An editor session requires a signed ID token with an `amr` claim containing `mfa`, or the exact `acr` configured in `QQG_OIDC_EDITOR_ACR`. For Google, publish and verify the OAuth app and enable Authentication strength claims in Google Auth Platform. Confirm the provider supplies MFA assurance before enabling editorial access. Role changes revoke existing sessions.
 

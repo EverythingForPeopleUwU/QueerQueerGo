@@ -45,6 +45,8 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 				writeJSON(w, http.StatusOK, result)
 			case errors.Is(err, accounts.ErrLogin), errors.Is(err, accounts.ErrSession):
 				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "account_sign_in_required"})
+			case errors.Is(err, accounts.ErrEditorTarget):
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "account_invalid_editor_target"})
 			case errors.Is(err, accounts.ErrUsername):
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "account_invalid_username"})
 			case errors.Is(err, accounts.ErrPassword):
@@ -65,8 +67,14 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 			}
 		})
 	}
-	register("POST "+authPrefix+"/start", func(ctx context.Context, _ http.ResponseWriter, _ *http.Request) (any, error) {
-		return sessions.Start(ctx)
+	register("POST "+authPrefix+"/start", func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+		var data struct {
+			EditorOnly bool `json:"editorOnly"`
+		}
+		if readPublicationJSON(w, r, &data) != nil {
+			return nil, accounts.ErrLogin
+		}
+		return sessions.Start(ctx, data.EditorOnly)
 	})
 	register("POST "+authPrefix+"/finish", func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
 		var data struct {
@@ -108,8 +116,22 @@ func RegisterAccounts(mux *http.ServeMux, sessions *accounts.Service, service *p
 	})
 	register("GET "+authPrefix+"/session", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
 		actor, err := sessions.Actor(ctx, bearer(r))
-		return map[string]string{"role": string(actor.Role), "invitationID": strings.TrimPrefix(actor.ID, "account:")}, err
+		return map[string]any{"role": actor.Role, "invitationID": strings.TrimPrefix(actor.ID, "account:"), "founder": actor.Founder}, err
 	})
+	register("GET "+authPrefix+"/editors", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
+		return sessions.Editors(ctx, bearer(r))
+	})
+	for _, action := range []string{"invite", "revoke"} {
+		register("POST "+authPrefix+"/editors/"+action, func(ctx context.Context, w http.ResponseWriter, r *http.Request) (any, error) {
+			var data struct {
+				Code string `json:"code"`
+			}
+			if readPublicationJSON(w, r, &data) != nil {
+				return nil, accounts.ErrEditorTarget
+			}
+			return map[string]bool{"ok": true}, sessions.ChangeEditor(ctx, bearer(r), data.Code, action == "invite")
+		})
+	}
 	register("POST "+authPrefix+"/sign-out", func(ctx context.Context, _ http.ResponseWriter, r *http.Request) (any, error) {
 		return map[string]bool{"ok": true}, sessions.SignOut(ctx, bearer(r))
 	})

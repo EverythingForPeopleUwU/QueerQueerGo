@@ -63,7 +63,7 @@ export async function signInMethods(event: RequestEvent): Promise<{ google: bool
   return response.json();
 }
 
-export async function accountSession(event: RequestEvent): Promise<{ role: AccountRole; invitationID?: string } | null> {
+export async function accountSession(event: RequestEvent): Promise<{ role: AccountRole; invitationID?: string; founder: boolean } | null> {
   if (!accountToken(event)) return null;
   const response = await accountRequest(event, 'session');
   if (response?.status === 401) {
@@ -71,9 +71,9 @@ export async function accountSession(event: RequestEvent): Promise<{ role: Accou
     return null;
   }
   if (!response?.ok) error(503, messages(event.locals.locale).errors.authUnavailable);
-  const { role, invitationID } = await response.json();
+  const { role, invitationID, founder } = await response.json();
   if (role !== 'member' && role !== 'author' && role !== 'editor') error(503, messages(event.locals.locale).errors.authUnavailable);
-  return { role, invitationID };
+  return { role, invitationID, founder: founder === true };
 }
 
 export async function accountRole(event: RequestEvent) {
@@ -81,7 +81,9 @@ export async function accountRole(event: RequestEvent) {
 }
 
 export async function requireAccount(event: RequestEvent, expected: 'author' | 'editor') {
-  const role = await accountRole(event);
+  const session = await accountSession(event);
+  const role = session?.role;
   if (!role) redirect(303, expected === 'editor' ? staffSignInPath : '/account');
   if (expected === 'editor' ? role !== 'editor' : role === 'editor') error(403, messages(event.locals.locale).errors.forbiddenSection);
+  return session;
 }

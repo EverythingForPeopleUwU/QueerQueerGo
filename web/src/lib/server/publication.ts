@@ -10,7 +10,7 @@ import type { PublicationFields, PublicationOptions } from '#lib/publication.ts'
 
 import { getCatalogData } from '#lib/server/api.ts';
 import { messages } from '#lib/i18n/index.ts';
-import { accountToken } from '#lib/server/accounts.ts';
+import { accountToken, staffSignInPath } from '#lib/server/accounts.ts';
 
 const prefix = '/api/v1/publication/profiles';
 const loopback = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '::ffff:127.0.0.1']);
@@ -42,7 +42,8 @@ export function localRole(event: RequestEvent, role: Role): string {
 export async function apiRequest<T>(event: RequestEvent, role: Role, suffix = '', method = 'GET', body?: object): Promise<Result<T>> {
   const workspace = event.params.workspace;
   const token = workspace === 'demo' ? localRole(event, role) : accountToken(event);
-  if (!token) redirect(303, '/account');
+  const signInPath = role === 'editor' ? staffSignInPath : '/account';
+  if (!token) redirect(303, signInPath);
   const origin = env.QQG_API_URL ?? 'http://127.0.0.1:8080';
   const headers: Record<string, string> = { authorization: `Bearer ${token}` };
   if (body) headers['content-type'] = 'application/json';
@@ -52,7 +53,7 @@ export async function apiRequest<T>(event: RequestEvent, role: Role, suffix = ''
   }).catch(() => null);
   if (response?.ok) return { ok: true, value: await response.json() as T };
   const data = response ? await response.json().catch(() => null) : null;
-  if (workspace === 'account' && response?.status === 401) redirect(303, '/account');
+  if (workspace === 'account' && response?.status === 401) redirect(303, signInPath);
   const status = response && [400, 403, 404, 409, 503].includes(response.status) ? response.status : 503;
   return { ok: false, status, message: errorMessages(messages(event.locals.locale))[data?.error] ?? messages(event.locals.locale).publication.errors.unavailable };
 }

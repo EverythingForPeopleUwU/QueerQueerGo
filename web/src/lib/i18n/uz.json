@@ -18,7 +18,7 @@
     "editorSignInTitle": "Tahririyatga kirish",
     "editorSignIn": "Tahririyatga kirish",
     "reviewEditorSignIn": "Sinov muharriri sifatida kirish",
-    "editorSignInPurpose": "Kirish uchun muharrir huquqiga ega hisob va ikki bosqichli tasdiqlash kerak.",
+    "editorSignInPurpose": "Taklif qilingan yoki tahririyat huquqiga ega hisob bilan koʻp bosqichli tasdiqlash (MFA) orqali kiring.",
     "creatorCardTitle": "CreAuthorix’dagi kartochkam",
     "creatorCardDescription": "Oʻz kartochkang uchun ariza yubor yoki arizang holatini tekshir.",
     "suggestionDescription": "Katalogga qoʻshishni taklif qilayotgan boshqa ijodkorning ochiq profil havolasini tahririyatga yubor.",
@@ -171,6 +171,22 @@
     "slugPlaceholder": "ijodkor-ismi"
   },
   "editor": {
+    "team": {
+      "title": "Tahririyat jamoasi",
+      "founder": "Siz asoschi sifatida kirdingiz.",
+      "code": "Hisobning taklif kodi",
+      "hint": "Odam Google orqali kiradigan hisobining kabinetidan taklif kodini soʻrang. Taklif yetti kun amal qiladi va tahririyatga alohida kirishda koʻp bosqichli tasdiqlash (MFA) bilan qabul qilinadi.",
+      "invite": "Taklif qilish",
+      "invited": "Taklif yaratildi. Kirish manzilini shaxsan yuboring.",
+      "revoked": "Tahririyat huquqi yoki taklif bekor qilindi.",
+      "roster": "Tahririyat aʼzolari va takliflar",
+      "empty": "Hozircha boshqa tahririyat aʼzolari yoki kutilayotgan takliflar yoʻq.",
+      "active": "Tahririyat huquqi faol",
+      "pending": "Taklif amal qilish muddati",
+      "remove": "Huquqni bekor qilish",
+      "cancel": "Taklifni bekor qilish",
+      "invalidCode": "Kodni tekshiring. Bu hisob uchun amal mavjud emas."
+    },
     "title": "Nashr soʻrovlari",
     "empty": "Hozircha tekshiruvdagi soʻrovlar yoʻq.",
     "reason": "Tuzatish soʻrash yoki rad etish sababi",
