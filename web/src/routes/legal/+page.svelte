@@ -16,34 +16,75 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 </script>
 
 <svelte:head><title>{copy.title} · {text.common.brand}</title></svelte:head>
-<section class="subpage">
-  <h1>{copy.title}</h1>
-  <section aria-labelledby="principles">
-    <h2 id="principles">{copy.principlesTitle}</h2>
-    <p>{copy.purpose}</p>
-    <p>{copy.minimization}</p>
-    <p>{copy.restrictedContent}</p>
-    <p>{copy.consent}</p>
-  </section>
-  <section aria-labelledby="data">
-    <h2 id="data">{copy.dataTitle}</h2>
-    <p>{copy.accountData}</p>
-    <p>{copy.profileData}</p>
-    <p>{copy.withdraw}</p>
-    {#if data.editorialEmail}<p><a href={'mailto:' + data.editorialEmail}>{copy.contact}</a></p>{/if}
-    <p><a href={data.bugTracker}>{copy.bugs}</a></p>
-    <p>{copy.bugsHint}</p>
-  </section>
-  <section aria-labelledby="license">
-    <h2 id="license">{copy.licenseTitle}</h2>
-    <p>{copy.creator}</p>
-    <p lang="en">{text.footer.attribution}</p>
-    <p>{copy.licenseSummary}</p>
-    <ul>
-      <li><a class="text-link" href="/legal/license" data-sveltekit-reload>{copy.license}</a></li>
-      <li><a class="text-link" href="/legal/terms" data-sveltekit-reload>{copy.terms}</a></li>
-      <li><a class="text-link" href={data.source.url}>{data.source.corresponding ? text.footer.source : text.footer.repository}</a></li>
-      <li><a class="text-link" href={data.credits}>{copy.credits}</a></li>
-    </ul>
-  </section>
-</section>
+<article class="subpage legal-page" aria-labelledby="legal-title">
+  <header class="legal-intro">
+    <h1 id="legal-title">{copy.title}</h1>
+  </header>
+
+  <div class="legal-layout">
+    <nav class="legal-contents" aria-label={copy.contents}>
+      <p>{copy.contents}</p>
+      <ul>
+        <li><a href="#principles">{copy.contentsPrinciples}</a></li>
+        <li><a href="#data">{copy.contentsData}</a></li>
+        <li><a href="#license">{copy.contentsLicense}</a></li>
+      </ul>
+    </nav>
+
+    <div class="legal-copy">
+      <section aria-labelledby="principles">
+        <h2 id="principles">{copy.principlesTitle}</h2>
+        <p>{copy.purpose}</p>
+        <p>{copy.minimization}</p>
+        <p>{copy.restrictedContent}</p>
+        <p>{copy.consent}</p>
+      </section>
+
+      <section aria-labelledby="data">
+        <h2 id="data">{copy.dataTitle}</h2>
+        <p>{copy.accountData}</p>
+        <p>{copy.profileData}</p>
+        <p>{copy.withdraw}</p>
+        <div class="legal-contact">
+          {#if data.editorialEmail}<a class="text-link" href={'mailto:' + data.editorialEmail}>{copy.contact}</a>{/if}
+          <a class="text-link" href={data.bugTracker}>{copy.bugs}</a>
+          <p>{copy.bugsHint}</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="license">
+        <h2 id="license">{copy.licenseTitle}</h2>
+        <p>{copy.creator}<br /><span lang="en">{text.footer.attribution}</span></p>
+        <p>{copy.licenseSummary}</p>
+        <ul class="legal-links">
+          <li><a class="text-link" href="/legal/license" data-sveltekit-reload>{copy.license}</a></li>
+          <li><a class="text-link" href="/legal/terms" data-sveltekit-reload>{copy.terms}</a></li>
+          <li><a class="text-link" href={data.source.url}>{data.source.corresponding ? text.footer.source : text.footer.repository}</a></li>
+          <li><a class="text-link" href={data.credits}>{copy.credits}</a></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</article>
+
+<style>
+  .legal-page { padding-block:clamp(1.75rem,4vw,3.75rem); }
+  .legal-intro { padding-bottom:clamp(1.2rem,3vw,2rem);border-bottom:1px solid var(--line); }
+  .legal-intro h1 { max-width:23ch;font-size:clamp(2rem,4.5vw,3.65rem);letter-spacing:-.035em;overflow-wrap:anywhere; }
+  .legal-layout { display:grid;grid-template-columns:minmax(9rem,13rem) minmax(0,66ch);gap:clamp(1.5rem,4vw,4rem);align-items:start;margin-top:clamp(1.4rem,3vw,2.4rem); }
+  .legal-contents { border-inline-start:1px solid var(--line);padding-inline-start:1rem; }
+  .legal-contents p { color:var(--muted);font-size:.86rem; }
+  .legal-contents ul,.legal-links { list-style:none;margin:0;padding:0; }
+  .legal-contents a { display:inline-flex;align-items:center;min-height:44px;color:var(--plum);text-underline-offset:.24em; }
+  .legal-contents a:hover,.legal-links a:hover,.legal-contact a:hover { color:var(--ink); }
+  .legal-copy { min-width:0;line-height:1.72;overflow-wrap:anywhere; }
+  .legal-copy section { display:grid;gap:.95rem; }
+  .legal-copy section + section { border-top:1px solid var(--line);margin-top:clamp(1.65rem,4vw,2.8rem);padding-top:clamp(1.35rem,3vw,2.15rem); }
+  .legal-copy h2 { scroll-margin-top:1.25rem;font-size:clamp(1.38rem,2.6vw,2.15rem);letter-spacing:-.035em;line-height:1.25; }
+  .legal-contact { display:grid;justify-items:start;gap:.25rem;background:var(--blush);border-radius:12px;padding:.7rem 1rem; }
+  .legal-contact p { color:var(--muted);font-size:.9rem; }
+  .legal-links { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:0 1rem; }
+  @media(max-width:680px) {
+    .legal-layout { grid-template-columns:minmax(0,1fr);gap:1.65rem; }
+  }
+</style>

@@ -293,6 +293,10 @@
     "license": "Principles, data and licensing"
   },
   "legal": {
+    "contents": "On this page",
+    "contentsPrinciples": "Principles",
+    "contentsData": "Data",
+    "contentsLicense": "License",
     "title": "Principles, data and licensing",
     "principlesTitle": "Why QueerQueerGo exists",
     "purpose": "CreAuthorix helps you discover queer creators and creators who support LGBTQ+ people, including those just starting to build an audience.",
@@ -381,7 +385,7 @@
   },
   "encyclopedia": {
     "title": "Encyclopedia",
-    "status": "Planned",
+    "status": "Planned section",
     "description": "Articles about LGBTQ+ topics with sources you can read and check."
   },
   "facets": {

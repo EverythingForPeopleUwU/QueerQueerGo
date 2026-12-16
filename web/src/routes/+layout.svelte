@@ -106,7 +106,11 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
               {text.reloqueer.title} <small>{text.reloqueer.status}</small>
             </a>
           </li>
-          <li><a href="/#encyclopedia" onclick={() => (projects.open = false)}>{text.encyclopedia.title}</a></li>
+          <li>
+            <a href="/#encyclopedia" onclick={() => (projects.open = false)}>
+              {text.encyclopedia.title} <small>{text.encyclopedia.status}</small>
+            </a>
+          </li>
         </ul>
       </details>
       {#if data.accountEnabled}<a href="/account">{text.navigation.account}</a>{/if}

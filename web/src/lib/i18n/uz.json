@@ -293,6 +293,10 @@
     "license": "Tamoyillar, maʼlumotlar va litsenziya"
   },
   "legal": {
+    "contents": "Bu sahifada",
+    "contentsPrinciples": "Tamoyillar",
+    "contentsData": "Maʼlumotlar",
+    "contentsLicense": "Litsenziya",
     "title": "Tamoyillar, maʼlumotlar va litsenziya",
     "principlesTitle": "QueerQueerGo nima uchun yaratilgan",
     "purpose": "CreAuthorix kvir ijodkorlar va LGBT+ hamjamiyatini qoʻllab-quvvatlovchi ijodkorlarni, jumladan endi auditoriya yigʻayotganlarni topishga yordam beradi.",
@@ -381,7 +385,7 @@
   },
   "encyclopedia": {
     "title": "Ensiklopediya",
-    "status": "Rejalashtirilgan",
+    "status": "Boʻlim rejalashtirilgan",
     "description": "LGBT+ mavzulari boʻyicha maqolalar va tekshirish mumkin boʻlgan manbalar."
   },
   "facets": {
