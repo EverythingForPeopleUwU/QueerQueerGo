@@ -15,6 +15,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 
   let { creators, from, list = false }: { creators: Creator[]; from: string; list?: boolean } = $props();
   const copy = $derived(text.catalog.preview);
+  const gridTopicLimit = 2;
   let selected = $state<Creator>();
   let dialog: HTMLDialogElement;
   let opener: HTMLButtonElement | null = null;
@@ -55,11 +56,15 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   }
 </script>
 
-{#snippet metadata(creator: Creator)}
-  <span class="card-meta">
-    {#if creator.topics.length}<span class="topic">{facetList(text, 'topic', creator.topics)}</span>{/if}
-    {#if creator.languages.length}<span>{facetList(text, 'language', creator.languages)}</span>{/if}
-  </span>
+{#snippet metadata(creator: Creator, compact: boolean)}
+  {#if creator.topics.length || creator.languages.length}
+    <span class="card-meta">
+      {#if creator.topics.length}
+        <span class="topic">{facetList(text, 'topic', compact ? creator.topics.slice(0, gridTopicLimit) : creator.topics)}</span>
+      {/if}
+      {#if creator.languages.length}<span>{facetList(text, 'language', creator.languages)}</span>{/if}
+    </span>
+  {/if}
 {/snippet}
 
 <ul class="results" class:list>
@@ -68,8 +73,8 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       <button class="card-button" type="button" aria-haspopup="dialog" onclick={(event) => openPreview(creator, event.currentTarget)}>
         <Cover cover={creator.cover} />
         <span class="card-name">{creator.name}</span>
-        <span class="card-description">{creator.description}</span>
-        {@render metadata(creator)}
+        {#if list}<span class="card-description">{creator.description}</span>{/if}
+        {@render metadata(creator, !list)}
       </button>
     </li>
   {/each}
@@ -93,7 +98,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
       <Cover cover={selected.cover} />
       <h2 id="preview-title">{selected.name}</h2>
       <p>{selected.description}</p>
-      {@render metadata(selected)}
+      {@render metadata(selected, false)}
       {#if selected.featuredTitle}<p class="teaser">{copy.featured} <strong>{selected.featuredTitle}</strong></p>{/if}
       <a class="button primary" href={creatorPath(selected.slug, from)} onclick={() => dialog.close()}>
         {copy.openProfile} <span aria-hidden="true">→</span>
