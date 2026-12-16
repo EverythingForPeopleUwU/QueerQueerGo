@@ -116,7 +116,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
         <SimplePicker id="site-language" name="language" label={text.navigation.language} value={data.locale}
           options={locales.map((locale) => ({ value: locale, label: messages(locale).navigation.languageName, lang: locale }))}
           onchange={(form) => form.requestSubmit()} />
-        <button type="submit" class="button" hidden={ready}>{text.navigation.applyLanguage}</button>
+        <noscript><button type="submit" class="button">{text.navigation.applyLanguage}</button></noscript>
       </form>
       <button class="theme-cycle" class:has-changed={themeChanged} type="button" hidden={!ready} aria-label={themeLabel} title={themeLabel} onclick={cycleTheme}>
         {#key theme}<ThemeIcon {theme} />{/key}
