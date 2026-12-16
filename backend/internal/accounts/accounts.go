@@ -12,6 +12,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -152,7 +153,13 @@ func (s *Service) Start(ctx context.Context, editorOnly bool, client string) (Lo
 }
 
 func (s *Service) Finish(ctx context.Context, attempt, state, code string, editorOnly bool) (Session, error) {
+	logRejected := func(stage string) {
+		if editorOnly {
+			slog.Info("staff OIDC sign-in rejected", "stage", stage)
+		}
+	}
 	if s.verifier == nil || (s.staffOIDCOnly && !editorOnly) || !validSecret(attempt) || !validSecret(state) || code == "" || len(code) > 8192 {
+		logRejected("callback_input")
 		return Session{}, ErrLogin
 	}
 	var nonce, verifier string
@@ -161,6 +168,7 @@ func (s *Service) Finish(ctx context.Context, attempt, state, code string, edito
 		WHERE token_hash=$1 AND state=$2 AND expires_at > now() AND editor_only=$3
 		RETURNING nonce, verifier`, hash(attempt), state, editorOnly).Scan(&nonce, &verifier)
 	if errors.Is(err, pgx.ErrNoRows) {
+		logRejected("attempt")
 		return Session{}, ErrLogin
 	}
 	if err != nil {
@@ -169,11 +177,13 @@ func (s *Service) Finish(ctx context.Context, attempt, state, code string, edito
 	ctx = oidc.ClientContext(ctx, s.client)
 	tokens, err := s.oauth.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
+		logRejected("token_exchange")
 		return Session{}, ErrLogin
 	}
 	raw, _ := tokens.Extra("id_token").(string)
 	idToken, err := s.verifier.Verify(ctx, raw)
 	if err != nil || subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(nonce)) != 1 || !validSubject(idToken.Subject) {
+		logRejected("token_validation")
 		return Session{}, ErrLogin
 	}
 	var claims struct {
@@ -182,11 +192,19 @@ func (s *Service) Finish(ctx context.Context, attempt, state, code string, edito
 		ACR             string   `json:"acr"`
 	}
 	if idToken.Claims(&claims) != nil || ((len(idToken.Audience) > 1 || claims.AuthorizedParty != "") && claims.AuthorizedParty != s.oauth.ClientID) {
+		logRejected("claims_validation")
 		return Session{}, ErrLogin
 	}
 	editorMFA := slices.Contains(claims.AMR, "mfa")
 	if s.editorACR != "" {
 		editorMFA = claims.ACR == s.editorACR
+	}
+	if editorOnly && !editorMFA {
+		slog.Info("staff OIDC MFA was not confirmed",
+			"amr_present", len(claims.AMR) != 0,
+			"acr_present", claims.ACR != "",
+			"acr_required", s.editorACR != "")
+		return Session{}, ErrAccess
 	}
 	var session Session
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -204,6 +222,9 @@ func (s *Service) Finish(ctx context.Context, attempt, state, code string, edito
 		return err
 	})
 	if err != nil {
+		if errors.Is(err, ErrAccess) {
+			logRejected("role")
+		}
 		return Session{}, err
 	}
 	return session, nil
