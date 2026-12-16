@@ -38,7 +38,16 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     <div class="intake-actions"><button class="button primary" type="submit">{data.item.state === 'invited' ? text.intake.replaceLink : text.intake.createLink}</button></div>
   </form>
 {/if}
+{#if data.item.editorialSlug}
+  <p>{data.item.editorialHidden ? text.editorialConsent.hidden : text.editorialConsent.published}</p>
+  <a class="button" href={'/account/intake/' + data.item.id + '/evidence'}>{text.editorialConsent.viewProof}</a>
+  {#if !data.item.editorialHidden}
+    <a class="button" href={'/creators/' + data.item.editorialSlug}>{text.catalog.preview.openProfile}</a>
+    <form method="POST" action="?/hidePublication"><button class="button">{text.editorialConsent.hide}</button></form>
+  {/if}
+{/if}
 {#if active}
+  <a class="button" href={'/account/intake/publish?' + new URLSearchParams({ entry: data.item.id })}>{text.editorialConsent.title}</a>
   <form method="POST" action="?/close"><button class="button" type="submit">{text.intake.closeEntry}</button></form>
 {:else if data.item.state === 'claimed'}
   <p>{text.intake.awaitConsent}</p>

@@ -219,6 +219,7 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
 .preview-close { font-size:.9rem; }
 .preview-body { display:grid;gap:10px;padding:16px; }
 .preview-body .cover { aspect-ratio:2.4;border-radius:10px; }
+.preview-body .full-photo { width:auto;height:auto;max-width:100%;max-height:55dvh;aspect-ratio:auto;object-fit:contain;justify-self:center; }
 .preview-body .button { justify-self:start;margin-top:2px; }
 .teaser { border-top:1px solid var(--line);padding-top:9px;color:var(--muted); }
 @media (prefers-reduced-motion:no-preference) {

@@ -1,4 +1,28 @@
 {
+  "editorialConsent": {
+    "title": "Rozilik dalili bilan e’lon qilish",
+    "review": "Nashrni oldindan ko‘rish",
+    "confirm": "Akkauntni tekshirdim va kartaning aynan shu versiyasi va havolalarini e’lon qilishga rozilik oldim.",
+    "proof": "Rozilik fotosurati yoki skrinshoti",
+    "proofHint": "JPEG yoki PNG, 4 MiB gacha. Begona ismlar va xabarlarni qirqib tashlang. Faylni faqat muharrirlar ko‘ra oladi.",
+    "hide": "Nashrdan olib tashlash",
+    "hidden": "Karta nashrdan olindi",
+    "viewProof": "Maxfiy rozilik dalilini ko‘rish",
+    "published": "Tahririyat e’lon qilgan",
+    "edit": "Ma’lumotlarni tahrirlash",
+    "previewError": "Karta ma’lumotlari va ochiq havolani tekshiring."
+  },
+  "social": {
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "other": "Boshqa havola",
+    "url": "Ijtimoiy tarmoq havolasi",
+    "add": "Havola qo‘shish",
+    "remove": "Havolani olib tashlash",
+    "all": "Barcha havolalar",
+    "primary": "Tekshirish uchun ochiq havola"
+  },
   "common": {
     "backToCatalog": "Katalogga qaytish",
     "returnToCatalog": "Katalogga qaytish",

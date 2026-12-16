@@ -1,4 +1,28 @@
 {
+  "editorialConsent": {
+    "title": "Publish with proof of consent",
+    "review": "Preview publication",
+    "confirm": "I verified the account and obtained consent to publish this exact version and its links.",
+    "proof": "Photo or screenshot of consent",
+    "proofHint": "JPEG or PNG up to 4 MiB. Crop unrelated names and messages. Only editors can view this image.",
+    "hide": "Take profile down",
+    "hidden": "Profile taken down",
+    "viewProof": "View private proof of consent",
+    "published": "Published by the editorial team",
+    "edit": "Edit details",
+    "previewError": "Check the profile details and public link."
+  },
+  "social": {
+    "instagram": "Instagram",
+    "tiktok": "TikTok",
+    "youtube": "YouTube",
+    "other": "Other link",
+    "url": "Social link",
+    "add": "Add a link",
+    "remove": "Remove link",
+    "all": "All links",
+    "primary": "Public link for verification"
+  },
   "common": {
     "backToCatalog": "Back to the catalog",
     "returnToCatalog": "Back to the catalog",

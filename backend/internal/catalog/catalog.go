@@ -6,21 +6,27 @@
 package catalog
 
 // Creator contains only data intended for the public catalog.
+type SocialLink struct {
+	Platform string `json:"platform"`
+	URL      string `json:"url"`
+}
+
 type Creator struct {
-	Slug          string   `json:"slug"`
-	Name          string   `json:"name"`
-	Description   string   `json:"description"`
-	Languages     []string `json:"languages"`
-	Topics        []string `json:"topics"`
-	Platforms     []string `json:"platforms"`
-	Cover         string   `json:"cover"`
-	FeaturedTitle string   `json:"featuredTitle,omitempty"`
+	Link          string       `json:"link,omitempty"`
+	SocialLinks   []SocialLink `json:"socialLinks,omitempty"`
+	Slug          string       `json:"slug"`
+	Name          string       `json:"name"`
+	Description   string       `json:"description"`
+	Languages     []string     `json:"languages"`
+	Topics        []string     `json:"topics"`
+	Platforms     []string     `json:"platforms"`
+	Cover         string       `json:"cover"`
+	FeaturedTitle string       `json:"featuredTitle,omitempty"`
 }
 
 type Profile struct {
 	Creator
 	About string `json:"about,omitempty"`
-	Link  string `json:"link,omitempty"`
 	Work  *Work  `json:"work,omitempty"`
 }
 

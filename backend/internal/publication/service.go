@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/EverythingForPeopleUwU/QueerQueerGo/backend/internal/catalog"
 )
 
 type Role string
@@ -58,17 +60,18 @@ func (actor Actor) canOwnProfile() bool {
 
 // Fields is the exact snapshot the author reviews and the editor can publish.
 type Fields struct {
-	Name                string   `json:"name"`
-	Description         string   `json:"description"`
-	About               string   `json:"about"`
-	Languages           []string `json:"languages"`
-	Topics              []string `json:"topics"`
-	Platforms           []string `json:"platforms"`
-	Cover               string   `json:"cover"`
-	Link                string   `json:"link,omitempty"`
-	VerificationChannel string   `json:"verificationChannel,omitempty"`
-	VerificationNote    string   `json:"verificationNote,omitempty"`
-	SelfLabels          []string `json:"selfLabels,omitempty"`
+	SocialLinks         []catalog.SocialLink `json:"socialLinks,omitempty"`
+	Name                string               `json:"name"`
+	Description         string               `json:"description"`
+	About               string               `json:"about"`
+	Languages           []string             `json:"languages"`
+	Topics              []string             `json:"topics"`
+	Platforms           []string             `json:"platforms"`
+	Cover               string               `json:"cover"`
+	Link                string               `json:"link,omitempty"`
+	VerificationChannel string               `json:"verificationChannel,omitempty"`
+	VerificationNote    string               `json:"verificationNote,omitempty"`
+	SelfLabels          []string             `json:"selfLabels,omitempty"`
 }
 
 type Revision struct {
@@ -292,6 +295,9 @@ func (fields *Fields) Normalize() bool {
 		!valid(fields.VerificationNote, 300) {
 		return false
 	}
+	if !fields.normalizeSocialLinks() {
+		return false
+	}
 	if fields.Link != "" {
 		link, err := url.Parse(fields.Link)
 		if err != nil || link.Scheme != "https" || link.Hostname() == "" || link.User != nil ||
@@ -325,6 +331,47 @@ func (fields *Fields) Normalize() bool {
 		*values = clean
 	}
 	return len(fields.Languages) > 0 && len(fields.Topics) > 0
+}
+
+// The primary link is retained separately as the verification contact for existing revisions.
+func (fields *Fields) normalizeSocialLinks() bool {
+	if len(fields.SocialLinks) > 7 || (len(fields.SocialLinks) > 0 && fields.Link == "") {
+		return false
+	}
+	linkKey := func(u *url.URL) string {
+		host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+		return host + "/" + strings.Trim(u.EscapedPath(), "/") + "?" + u.Query().Encode()
+	}
+	seen := make(map[string]bool, len(fields.SocialLinks)+1)
+	if primary, err := url.Parse(fields.Link); err == nil {
+		seen[linkKey(primary)] = true
+	}
+	for i := range fields.SocialLinks {
+		link := &fields.SocialLinks[i]
+		link.URL = strings.TrimSpace(link.URL)
+		u, err := url.Parse(link.URL)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Port() != "" ||
+			!valid(link.URL, 480) || strings.ContainsAny(link.URL, " \r\n\t\\") {
+			return false
+		}
+		host := strings.ToLower(u.Hostname())
+		switch link.Platform {
+		case "instagram", "tiktok", "youtube":
+			domain := link.Platform + ".com"
+			if host != domain && !strings.HasSuffix(host, "."+domain) && !(link.Platform == "youtube" && host == "youtu.be") {
+				return false
+			}
+		case "other":
+		default:
+			return false
+		}
+		key := linkKey(u)
+		if seen[key] {
+			return false
+		}
+		seen[key] = true
+	}
+	return true
 }
 
 func valid(text string, maximum int) bool {

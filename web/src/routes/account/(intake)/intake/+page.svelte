@@ -18,6 +18,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <svelte:head><title>{text.intake.queue} · {text.common.brand}</title></svelte:head>
 <div><a class="back" href="/account/editor">← {text.editor.title}</a></div>
 <h1>{text.intake.queue}</h1>
+<a class="button" href="/account/intake/publish">{text.editorialConsent.title}</a>
 {#if form?.invitation}<InvitationLink url={form.invitation.url} />{/if}
 {#if data.isNew && data.options && !form?.invitation}
   <h2>{text.intake.inviteFromEditorial}</h2>
@@ -35,7 +36,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 {#each data.items as item (item.id)}
   <article class="intake-row">
     <h2><a href={'/account/intake/' + item.id}>{item.fields.name}</a></h2>
-    <p class="intake-muted">{text.publication.origin[item.origin]} · {text.intake.states[item.state]}</p>
+    <p class="intake-muted">{text.publication.origin[item.origin]} · {item.editorialSlug ? (item.editorialHidden ? text.editorialConsent.hidden : text.editorialConsent.published) : text.intake.states[item.state]}</p>
   </article>
 {/each}
 {#if data.page > 1 || data.items.length === 30}

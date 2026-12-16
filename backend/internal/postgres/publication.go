@@ -107,12 +107,7 @@ func (s *Publication) Update(ctx context.Context, slug string, change func(*publ
 			return err
 		}
 		if p.PublishedRevision != nil && (oldPublished == nil || *p.PublishedRevision != *oldPublished) {
-			f := p.Revision.Fields
-			_, err := tx.Exec(ctx, `
-				UPDATE catalog_creators SET visibility=$2, published_revision=$3, name=$4, description=$5, about=$6,
-				    languages=$7, topics=$8, platforms=$9, cover=$10, public_link=$11 WHERE slug=$1`,
-				p.Slug, p.Visibility, p.PublishedRevision, f.Name, f.Description, f.About, f.Languages, f.Topics, f.Platforms, f.Cover, f.Link)
-			return err
+			return projectPublishedRevision(ctx, tx, p)
 		}
 		if p.Visibility != oldVisibility {
 			_, err := tx.Exec(ctx, `UPDATE catalog_creators SET visibility=$2 WHERE slug=$1`, p.Slug, p.Visibility)
@@ -124,6 +119,15 @@ func (s *Publication) Update(ctx context.Context, slug string, change func(*publ
 		return publication.Profile{}, fmt.Errorf("update profile revision: %w", err)
 	}
 	return p, nil
+}
+
+func projectPublishedRevision(ctx context.Context, tx pgx.Tx, p publication.Profile) error {
+	f := p.Revision.Fields
+	_, err := tx.Exec(ctx, `
+		UPDATE catalog_creators SET visibility=$2, published_revision=$3, name=$4, description=$5, about=$6,
+		    languages=$7, topics=$8, platforms=$9, cover=$10, public_link=$11 WHERE slug=$1`,
+		p.Slug, p.Visibility, p.PublishedRevision, f.Name, f.Description, f.About, f.Languages, f.Topics, f.Platforms, f.Cover, f.Link)
+	return err
 }
 
 func findPublication(ctx context.Context, db interface {

@@ -33,12 +33,14 @@ type Intake struct{ pool *pgxpool.Pool }
 func NewIntake(pool *pgxpool.Pool) *Intake { return &Intake{pool: pool} }
 
 type IntakeRecord struct {
-	ID          string             `json:"id"`
-	Origin      string             `json:"origin"`
-	State       string             `json:"state"`
-	Fields      publication.Fields `json:"fields"`
-	ExpiresAt   *time.Time         `json:"expiresAt,omitempty"`
-	ProfileSlug string             `json:"profileSlug,omitempty"`
+	ID              string             `json:"id"`
+	Origin          string             `json:"origin"`
+	State           string             `json:"state"`
+	Fields          publication.Fields `json:"fields"`
+	ExpiresAt       *time.Time         `json:"expiresAt,omitempty"`
+	EditorialSlug   string             `json:"editorialSlug,omitempty"`
+	EditorialHidden bool               `json:"editorialHidden,omitempty"`
+	ProfileSlug     string             `json:"profileSlug,omitempty"`
 }
 
 type Invitation struct {
@@ -46,11 +48,13 @@ type Invitation struct {
 	ExpiresAt time.Time `json:"expiresAt"`
 }
 
-const intakeColumns = `id::text, origin, state, fields, expires_at, coalesce(profile_slug, '')`
+const intakeColumns = `id::text, origin, state, fields, expires_at, coalesce(profile_slug, ''),
+	coalesce((SELECT creator_slug FROM editorial_publication_consent e WHERE e.intake_id=creator_intake.id), ''),
+	coalesce((SELECT e.remove_after IS NOT NULL FROM editorial_publication_consent e WHERE e.intake_id=creator_intake.id), false)`
 
 func scanIntake(row pgx.Row) (IntakeRecord, error) {
 	var record IntakeRecord
-	err := row.Scan(&record.ID, &record.Origin, &record.State, &record.Fields, &record.ExpiresAt, &record.ProfileSlug)
+	err := row.Scan(&record.ID, &record.Origin, &record.State, &record.Fields, &record.ExpiresAt, &record.ProfileSlug, &record.EditorialSlug, &record.EditorialHidden)
 	return record, intakeError(err)
 }
 

@@ -26,6 +26,20 @@ func normalizeCover(value string) (string, bool) {
 	case "", "culture", "games", "science", "audio", "cinema", "travel":
 		return value, true
 	}
+	return normalizeImage(value, 1200, maxCoverOutput)
+}
+
+// ConsentProof requires real image content and strips metadata before private storage.
+func ConsentProof(value string) ([]byte, bool) {
+	normalized, ok := normalizeImage(value, 2400, 512*1024)
+	if !ok {
+		return nil, false
+	}
+	image, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(normalized, coverPrefix))
+	return image, err == nil
+}
+
+func normalizeImage(value string, maxDimension, maxOutput int) (string, bool) {
 	encoded, ok := strings.CutPrefix(value, coverUploadPrefix)
 	if !ok || len(encoded) > base64.StdEncoding.EncodedLen(maxCoverInput) {
 		return "", false
@@ -44,9 +58,9 @@ func normalizeCover(value string) (string, bool) {
 	}
 	bounds := img.Bounds()
 	maxSide := max(bounds.Dx(), bounds.Dy())
-	if maxSide > 1200 {
-		width := max(1, bounds.Dx()*1200/maxSide)
-		height := max(1, bounds.Dy()*1200/maxSide)
+	if maxSide > maxDimension {
+		width := max(1, bounds.Dx()*maxDimension/maxSide)
+		height := max(1, bounds.Dy()*maxDimension/maxSide)
 		resized := image.NewRGBA(image.Rect(0, 0, width, height))
 		for y := range height {
 			for x := range width {
@@ -62,7 +76,7 @@ func normalizeCover(value string) (string, bool) {
 		if err := jpeg.Encode(&output, img, &jpeg.Options{Quality: quality}); err != nil {
 			return "", false
 		}
-		if output.Len() <= maxCoverOutput {
+		if output.Len() <= maxOutput {
 			return coverPrefix + base64.StdEncoding.EncodeToString(output.Bytes()), true
 		}
 	}
