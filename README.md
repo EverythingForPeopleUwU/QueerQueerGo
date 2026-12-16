@@ -6,13 +6,21 @@ QueerQueerGo is an open-source catalog for discovering queer creators by topic, 
 
 ## Participation and privacy
 
-All public content on QueerQueerGo can be read without an account. We ask only for the data needed for the action you choose and explain who can see it and how long we keep it. If ReloQueer adds restricted information about local organizations, it may require user verification to protect those organizations. See the [data inventory](docs/data-inventory.md) for the current implementation and outstanding retention decisions.
+All public content on QueerQueerGo can be read without an account. We ask for the data needed for each action. The data inventory explains who can see it, which records expire automatically, and which retention periods are still open. If ReloQueer adds restricted information about local organizations, it may require user verification to protect those organizations. See the [data inventory](docs/data-inventory.md) for the current implementation and outstanding retention decisions.
 
-Joining the catalog is voluntary. Anyone can suggest a creator, and the editorial team can prepare a private draft or send an invitation. A public profile appears only after the creator reviews the exact version and explicitly agrees to publish it. Creators choose the name, description, and public links that represent them. They can update their information and withdraw their consent to appear in the catalog.
+Joining the catalog is voluntary. Signed-in members can suggest a creator, and the editorial team can prepare a private draft or send an invitation. A public profile appears only after the creator reviews the exact version and explicitly agrees to publish it and an editor approves it. Creators choose the name, description, photo, and public links that represent them. They can update their information and withdraw their consent to appear in the catalog.
 
 Private contact details and account-verification materials stay out of public profiles. We use those details for outreach and those materials for verification. A creator's public presence on another platform does not grant permission to list them in this catalog.
 
 ## Getting started
+
+On Windows, [start the local review environment](docs/review-local.md) to try the full publication workflow with fictional data and a test founder account. Start Docker Desktop, then run from the repository root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-review.ps1
+```
+
+Open http://localhost:5174. The script applies migrations and starts the web app, Go API, and local sign-in fixture. For a manual catalog setup, follow the steps below.
 
 The SvelteKit catalog reads from a Go API backed by PostgreSQL.
 
@@ -75,11 +83,11 @@ Run `go run ./cmd/setup` in `backend` to apply the latest migration, then restar
 2. Open http://localhost:5173/demo/editor. Approve the submission or return it for changes with a reason. After approval, check `/creators/<profile-slug>` and the catalog.
 3. Return to the creator page and hide the profile. Check the catalog and the direct profile URL.
 
-Leave both demo variables unset for ordinary operation. Sign-in and channel verification for real creators are separate decisions for the project.
+Leave both demo variables unset for ordinary operation. The account-based publication workflow below uses real account ownership and manual platform verification.
 
 ## Accounts and publication
 
-Run the database setup command before starting the API so it applies the account migrations. Set `QQG_WEB_ORIGIN` and the same `QQG_AUTH_BRIDGE_KEY` in the API and web environments to enable local username and password sign-in. A private username is separate from the public creator name. New accounts and people adding local credentials receive one-time recovery codes. Store them privately. An existing member can add local credentials after a recent sign-in and keep the same account and profile ownership. In account settings, users can replace their recovery codes with their current password, sign out all sessions, or delete a member account after a recent sign-in.
+Run the database setup command before starting the API so it applies the account migrations. Set `QQG_WEB_ORIGIN` and the same `QQG_AUTH_BRIDGE_KEY` in the API and web environments to enable local username and password sign-in. A private username is separate from the public creator name. New accounts and people adding local credentials receive one-time recovery codes. Store them privately. An existing member can add local credentials after a recent sign-in and keep the same account and profile ownership. In account settings, users can change their password and end all other sessions, replace their recovery codes with their current password, sign out all sessions, or delete a member account after a recent sign-in.
 
 On a public deployment, Google serves staff only by default, and email sign-in is disabled. Set `QQG_ENABLE_PUBLIC_GOOGLE=1` or `QQG_ENABLE_PUBLIC_EMAIL=1` in the API environment when enabling each public method. Local and staging sign-in settings continue to follow their configured providers. To enable Google sign-in, configure a Google OAuth web client with the exact callback URL, for example `http://localhost:5173/auth/callback` locally and `https://your-domain.example/auth/callback` when deployed.
 
@@ -91,7 +99,7 @@ On a public deployment, Google serves staff only by default, and email sign-in i
 | `QQG_AUTH_BRIDGE_KEY` | Go API and SvelteKit | The same random server-side secret in both services, at least 32 characters |
 | `QQG_OIDC_EDITOR_ACR` | Go API, optional | Required authentication context value for editors when configured |
 
-Set the adapter-node `ORIGIN` to the browser-facing origin when running behind a reverse proxy. Public sign-in requires HTTPS. The default screen is `/account`. Signing in for the first time creates a member account. A member can use **Я авторикс** to create and submit their own profile. The private sign-in handoff and the session credentials are not part of the public catalog API.
+Set the adapter-node `ORIGIN` to the browser-facing origin when running behind a reverse proxy. Public sign-in requires HTTPS. The default screen is `/account`. Registering with a username and password creates a member account. Members can use **My CreAuthorix profile** to create and submit a profile. A draft can include an optional JPEG or PNG photo up to 4 MiB. The server re-encodes the image without its original metadata. The photo becomes public with the approved revision. The private sign-in handoff and the session credentials are not part of the public catalog API.
 
 ### Editorial access
 
@@ -107,7 +115,7 @@ go run ./cmd/access -subject '<founder OIDC subject>' -role founder
 The database permits one founder and protects that identity from deletion, reassignment, and role changes. Repeating the command for the same identity is safe. Existing editors keep their access and use the dedicated sign-in. After provisioning, manage other editors from **Editorial team** in the founder's editorial workspace.
 
 1. Ask the recipient for the invitation code in the dashboard of their existing Google-backed account. Use that code to create the invitation, then share `/staff/sign-in` privately. No email is sent.
-2. The invitation is valid for seven days and is accepted when that account signs in through the staff page with MFA. Ordinary account sign-in leaves it pending.
+2. The invitation is valid for seven days and is accepted when that account signs in through the staff page with MFA. Ordinary account sign-in leaves it pending. With public Google sign-in disabled, this invitation flow requires an existing Google-backed member account.
 3. Cancel a pending invitation or revoke active editorial access from the team page. Revocation ends the account's sessions and restores its previous ordinary role, or member for an editor provisioned before this workflow. The account and its records are retained.
 
 An editor session requires a signed ID token with an `amr` claim containing `mfa`, or the exact `acr` configured in `QQG_OIDC_EDITOR_ACR`. For Google, publish and verify the OAuth app and enable Authentication strength claims in Google Auth Platform. Confirm the provider supplies MFA assurance before enabling editorial access. Role changes revoke existing sessions.
@@ -118,7 +126,7 @@ New invitations require the recipient's invitation code from their account page.
 
 ### Email sign-in
 
-Email sign-in can run alongside Google or independently. The web server uses the same origin and bridge key for both. Set these variables on the Go API to enable email sign-in:
+Email sign-in can run alongside Google or independently. It is disabled by default on public deployments. To enable it there, set `QQG_ENABLE_PUBLIC_EMAIL=1` in the Go API environment and configure the SMTP variables below. The web server uses the same origin and bridge key for both methods.
 
 | Variable | Purpose |
 | --- | --- |
@@ -153,7 +161,14 @@ Invitation links expire after seven days and can be replaced or closed. A signed
 
 Set `QQG_TEST_DATABASE_URL` to a local test database, then run `go test -race -count=1 ./internal/httpapi` from `backend`. The integration tests create and remove their own schemas. GitHub Actions runs this job against a dedicated PostgreSQL 17 service.
 
-On a push to `main`, the staging image is published to GHCR only after backend unit tests, PostgreSQL integration tests, frontend checks, and the container smoke test pass. A staging server with `qqg-staging.timer` enabled pulls the digest recorded in `deploy/staging/.approved-image`. Approve the digest from the tested CI run before changing this file. On that VPS, check `systemctl is-enabled qqg-staging.timer` and `systemctl is-active qqg-staging.timer`. Public production uses a separately approved revision.
+## Release and deployment
+
+GitHub Actions publishes a release image to GHCR after Arina merges a pull request into `main` and the Go, PostgreSQL, frontend, and container checks pass. The workflow tests both staging and production Compose configurations and records the approved image digest and matching source revision in the run summary.
+
+- [Staging Compose](deploy/staging/compose.yml) uses a separate database. If `qqg-staging.timer` is installed, it pulls the digest recorded in `.approved-image` alongside the deployed staging configuration.
+- [Production Compose](deploy/production/compose.yml) uses a dedicated PostgreSQL volume and serves the web app on `127.0.0.1:5180` behind the reverse proxy. Pull the approved digest on the VPS and set `QQG_IMAGE` and the corresponding `QQG_SOURCE_URL` in the production Compose environment. Compose applies migrations before starting the API. See the [deployment checklist](docs/privacy-deployment.md).
+- If GHCR requires authentication, use a GitHub account with access to the package and a classic personal access token with `read:packages`. Run `sudo docker login ghcr.io -u YOUR_GITHUB_USERNAME` on the VPS if you pull with `sudo docker`. Enter the token when Docker prompts for a password.
+
 
 Use a branch and pull request for each change. Use `feat/codex/...` for features and `bug/codex/...` for fixes.
 
