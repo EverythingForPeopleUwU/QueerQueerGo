@@ -79,14 +79,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .brand { display:inline-flex;align-items:center;min-height:44px;text-decoration:none; }
 .wordmark {
   padding:0 .36em;
-  border-radius:.3em;
-  background:light-dark(#232020,transparent);
-  color:#fad6de;
+  color:light-dark(#793f58,#fad6de);
   font:400 clamp(1.13rem,3.4vw,1.65rem)/1.38 'Shantell Sans',system-ui,sans-serif;
   letter-spacing:-.035em;
   white-space:nowrap;
 }
-.wordmark .marks { color:#f3ffd1; }
+.wordmark .marks { color:light-dark(#526126,#f3ffd1); }
 .main-nav { display:flex;align-items:center;gap:clamp(6px,2vw,20px); }
 .main-nav > a,.projects-menu summary {
   display:flex;
