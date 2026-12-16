@@ -88,7 +88,21 @@ jobs:
     permissions:
       contents: read
       packages: write
+      pull-requests: read
     steps:
+      - name: Verify the release pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          candidates=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --paginate --jq '.[] | .number')
+          for number in $candidates; do
+            if gh api "repos/$GITHUB_REPOSITORY/pulls/$number" |
+              jq -e --arg sha "$GITHUB_SHA" 'select(.base.ref == "main" and .merged and .merge_commit_sha == $sha and .merged_by.login == "arinyakawaiiUwU")' >/dev/null; then
+              exit 0
+            fi
+          done
+          echo "Release images require a pull request merged into main by Arina." >&2
+          exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Build and verify image
         env:
