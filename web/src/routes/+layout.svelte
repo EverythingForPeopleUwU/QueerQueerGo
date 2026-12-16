@@ -10,7 +10,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { onMount } from 'svelte';
-  import { catalogRoot, collectionPath } from '#lib/catalog.ts';
+  import { catalogRoot } from '#lib/catalog.ts';
   import { formatMessage, messages, locales } from '#lib/i18n/index.ts';
   import SimplePicker from '#lib/components/SimplePicker.svelte';
   import ThemeIcon from '#lib/components/ThemeIcon.svelte';
@@ -101,7 +101,6 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
         <summary bind:this={projectsToggle}>{text.navigation.projects}</summary>
         <ul class="projects-panel">
           <li><a href={catalogRoot} aria-current={page.url.pathname === catalogRoot ? 'page' : undefined}>{text.catalog.title}</a></li>
-          <li><a href={collectionPath} aria-current={page.url.pathname === collectionPath ? 'page' : undefined}>{text.navigation.collections}</a></li>
           <li>
             <a href="/reloqueer" aria-current={page.url.pathname === '/reloqueer' ? 'page' : undefined}>
               {text.reloqueer.title} <small>{text.reloqueer.status}</small>
