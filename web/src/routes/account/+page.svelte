@@ -14,59 +14,99 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 </script>
 
 <svelte:head><title>{text.common.account} · {text.common.brand}</title></svelte:head>
-<section class="subpage account-page">
-  <h1>{data.role ? text.common.account : text.account.signIn}</h1>
+<section class="subpage account-page" aria-labelledby="account-title">
+  <header class="account-header">
+    <h1 id="account-title">{data.role ? text.common.account : text.account.signIn}</h1>
+    {#if data.role}
+      <div class="account-actions">
+        <a class="text-link" href="/account/settings">{text.local.settings}</a>
+        <form method="POST" action="?/signOut"><button class="button" type="submit">{text.account.signOut}</button></form>
+      </div>
+    {/if}
+  </header>
   {#if data.deleted}<p role="status">{text.local.deleted}</p>{/if}
   {#if form?.error}<p role="alert">{form.error}</p>{/if}
   {#if data.signInFailed}<p role="alert">{text.account.signInFailed}</p>{/if}
+
   {#if data.role === 'editor'}
-    <a class="button primary" href="/account/editor">{text.editor.title}</a>
-    <a href="/account/intake">{text.intake.queue}</a>
+    <div class="account-grid">
+      <section class="account-section" aria-labelledby="account-editor">
+        <h2 id="account-editor">{text.editor.title}</h2>
+        <p>{text.account.editorDescription}</p>
+        <a class="button primary" href="/account/editor">{text.editor.title}</a>
+      </section>
+      <section class="account-section" aria-labelledby="account-queue">
+        <h2 id="account-queue">{text.intake.queue}</h2>
+        <p>{text.account.queueDescription}</p>
+        <a class="button" href="/account/intake">{text.intake.openQueue}</a>
+      </section>
+    </div>
   {:else if data.role}
-    <h2>{text.publication.dashboard.creator}</h2>
-    <p>{text.publication.dashboard.creatorHint}</p>
-    <a class="button primary" href="/account/author">{text.publication.dashboard.title}</a>
-    {#if data.invitationID}
-      <details>
-        <summary>{text.intake.invitationID}</summary>
-        <p>{text.intake.invitationIDHint}</p>
-        <code class="invitation-id">{data.invitationID}</code>
-      </details>
+    {#if data.enabled && data.invitationPending}
+      <section class="account-section account-invitation" aria-labelledby="account-invitation">
+        <div>
+          <h2 id="account-invitation">{text.account.invitationTitle}</h2>
+          <p>{text.account.invitationDescription}</p>
+        </div>
+        <a class="button" href="/account/invitation">{text.intake.openInvitation}</a>
+      </section>
     {/if}
-  {:else if data.methods?.local || data.methods?.google || data.methods?.email}
-    <div class="sign-in-methods">
-      {#if data.methods.local}
-        <a class="button primary" href={'/account/local' + (data.suggest ? '?next=suggest' : '')}>{text.local.signIn}</a>
-        <a class="button" href={'/account/local?mode=register' + (data.suggest ? '&next=suggest' : '')}>{text.local.register}</a>
-      {/if}
-      {#if data.methods.google}
-        <form method="POST" action="?/signIn">
-          {#if data.suggest}<input type="hidden" name="next" value="suggest" />{/if}
-          <button class="google-sign-in" type="submit">
-            <img src="/brand/google-g.png" alt="" width="200" height="204" />
-            {text.account.signInWithGoogle}
-          </button>
-        </form>
-      {/if}
-      {#if data.methods.email}
-        <a class:primary={!data.methods.google && !data.methods.local} class="button" href={'/account/email' + (data.suggest ? '?next=suggest' : '')}>{text.email.signInLink}</a>
+    <div class="account-grid">
+      <section class="account-section" aria-labelledby="account-own-card">
+        <h2 id="account-own-card">{text.account.creatorCardTitle}</h2>
+        <p>{text.account.creatorCardDescription}</p>
+        <a class="button primary" href="/account/author">{text.publication.dashboard.title}</a>
+        {#if data.invitationID}
+          <details class="invitation-details">
+            <summary>{text.intake.invitationID}</summary>
+            <p>{text.intake.invitationIDHint}</p>
+            <code class="invitation-id">{data.invitationID}</code>
+          </details>
+        {/if}
+      </section>
+      {#if data.enabled}
+        <section class="account-section" aria-labelledby="account-suggestion">
+          <h2 id="account-suggestion">{text.intake.suggest}</h2>
+          <p>{text.account.suggestionDescription}</p>
+          <a class="button" href="/account/suggest">{text.account.suggestionAction}</a>
+        </section>
       {/if}
     </div>
-    {#if data.methods.google && data.methods.email}
-      <p>{text.account.sameMethod}</p>
-    {/if}
-    <h2>{text.publication.dashboard.creator}</h2>
-    <p>{text.publication.dashboard.guestHint}</p>
+  {:else if data.methods?.local || data.methods?.google || data.methods?.email}
+    <div class="account-section sign-in-section">
+      <p>{data.suggest ? text.account.suggestSignInPurpose : text.account.signInPurpose}</p>
+      <div class="sign-in-methods">
+        {#if data.methods.local}
+          <a class="button primary" href={'/account/local' + (data.suggest ? '?next=suggest' : '')}>{text.local.signIn}</a>
+          <a class="button" href={'/account/local?mode=register' + (data.suggest ? '&next=suggest' : '')}>{text.local.register}</a>
+        {/if}
+        {#if data.methods.google}
+          <form method="POST" action="?/signIn">
+            {#if data.suggest}<input type="hidden" name="next" value="suggest" />{/if}
+            <button class="google-sign-in" type="submit">
+              <img src="/brand/google-g.png" alt="" width="200" height="204" />
+              {text.account.signInWithGoogle}
+            </button>
+          </form>
+        {/if}
+        {#if data.methods.email}
+          <a class:primary={!data.methods.google && !data.methods.local} class="button" href={'/account/email' + (data.suggest ? '?next=suggest' : '')}>{text.email.signInLink}</a>
+        {/if}
+      </div>
+      {#if data.methods.google && data.methods.email}
+        <p>{text.account.sameMethod}</p>
+      {/if}
+    </div>
   {:else}
     <p>{text.account.disabled}</p>
   {/if}
-  {#if data.enabled && data.role !== 'editor'}
-    <a href="/account/suggest">{text.intake.suggest}</a>
-    {#if data.role && data.invitationPending}<a href="/account/invitation">{text.intake.openInvitation}</a>{/if}
-  {/if}
-  {#if data.role}
-    <a class="text-link" href="/account/settings">{text.local.settings}</a>
-    <form method="POST" action="?/signOut"><button class="button" type="submit">{text.account.signOut}</button></form>
+
+  {#if !data.role && data.enabled && !data.suggest}
+    <section class="account-section sign-in-section" aria-labelledby="account-suggestion">
+      <h2 id="account-suggestion">{text.intake.suggest}</h2>
+      <p>{text.account.suggestionDescription}</p>
+      <a class="text-link" href="/account/suggest">{text.account.suggestionAction}</a>
+    </section>
   {/if}
 </section>
 
@@ -103,7 +143,20 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
     src: url('/fonts/google-sans-500-latin.woff2') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
   }
-  .account-page { max-width: 560px; display: grid; justify-items: start; gap: 14px; }
+  .account-page { display:grid;gap:clamp(1.25rem,3vw,2.2rem);padding-block:clamp(1.5rem,4vw,2.8rem); }
+  .account-header { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem 1.25rem; }
+  .account-actions { display:flex;align-items:center;flex-wrap:wrap;gap:.4rem 1.1rem; }
+  .account-grid { display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.85rem,2.5vw,1.5rem); }
+  .account-section { min-width:0;display:grid;align-content:start;justify-items:start;gap:.8rem;padding:clamp(1rem,2.7vw,1.8rem);border:1px solid var(--line);border-radius:16px;background:var(--white); }
+  .account-section p { max-width:46ch; }
+  .account-section .button { margin-top:.2rem; }
+  .account-invitation { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem 1.25rem; }
+  .account-invitation h2 { margin-bottom:.35rem; }
+  .sign-in-section { width:min(100%,700px); }
+  .invitation-details { width:100%;border-top:1px solid var(--line);margin-top:.25rem;padding-top:.35rem; }
+  .invitation-details summary { min-height:44px;padding-block:.55rem;color:var(--plum); }
+  .invitation-details summary:hover { text-decoration:underline;text-underline-offset:.2em; }
+  @media(max-width:690px) { .account-grid { grid-template-columns:minmax(0,1fr); } }
   .sign-in-methods { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
   .google-sign-in {
     display: inline-flex;

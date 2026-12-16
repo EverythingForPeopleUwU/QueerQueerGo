@@ -15,6 +15,16 @@
     "wordmark": "^^"
   },
   "account": {
+    "creatorCardTitle": "CreAuthorix’dagi kartochkam",
+    "creatorCardDescription": "Oʻz kartochkang uchun ariza yubor yoki arizang holatini tekshir.",
+    "suggestionDescription": "Katalogga qoʻshishni taklif qilayotgan boshqa ijodkorning ochiq profil havolasini tahririyatga yubor.",
+    "suggestionAction": "Tavsiya shaklini ochish",
+    "editorDescription": "Nashrga yuborilgan arizalar va kartochka qoralamalarini koʻrib chiq.",
+    "queueDescription": "Tavsiyalarni koʻrib chiq va ijodkorlar taklifnomalarini boshqar.",
+    "invitationTitle": "Tahririyatdan taklifnoma",
+    "invitationDescription": "Tahririyat senga yuborgan taklifnomani och.",
+    "signInPurpose": "Oʻz kartochkang uchun ariza yuborish yoki ijodkorni tavsiya qilish uchun kir.",
+    "suggestSignInPurpose": "Tahririyatga tavsiya yuborish uchun kir.",
     "signIn": "Kirish",
     "signOut": "Chiqish",
     "signInFailed": "Kirish yakunlanmadi. Qayta urinib koʻring.",

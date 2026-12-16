@@ -15,6 +15,16 @@
     "wordmark": "^^"
   },
   "account": {
+    "creatorCardTitle": "My CreAuthorix profile",
+    "creatorCardDescription": "Apply to list your own profile or check the status of an application.",
+    "suggestionDescription": "Send the editors a public profile link for someone else you think belongs in the catalog.",
+    "suggestionAction": "Open the suggestion form",
+    "editorDescription": "Review publication requests and profile drafts.",
+    "queueDescription": "Review suggestions and manage creator invitations.",
+    "invitationTitle": "Invitation from the editors",
+    "invitationDescription": "Open the invitation the editors sent you.",
+    "signInPurpose": "Sign in to apply to list your own profile or suggest a creator.",
+    "suggestSignInPurpose": "Sign in to send the editors a suggestion.",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "signInFailed": "Sign-in was interrupted. Try again.",
