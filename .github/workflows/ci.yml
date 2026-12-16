@@ -15,6 +15,22 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - name: Go unit tests
+        run: go test -short -race ./...
+
+  backend-integration:
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:17
@@ -38,11 +54,13 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache: false
-      - run: test -z "$(gofmt -l .)"
-      - run: go vet ./...
-      - run: go test -race ./...
+      - name: Go API integration tests
         env:
           QQG_TEST_DATABASE_URL: postgresql://qqg:qqg-test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/queerqueergo_test?sslmode=disable
+        run: |
+          : "${QQG_TEST_DATABASE_URL:?PostgreSQL is required for integration tests}"
+          go test -race -count=1 ./internal/httpapi
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -57,11 +75,12 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run check
+      - run: npm test
       - run: npm run build
 
   staging-image:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, frontend]
+    needs: [backend, backend-integration, frontend]
     runs-on: ubuntu-latest
     concurrency:
       group: staging-image

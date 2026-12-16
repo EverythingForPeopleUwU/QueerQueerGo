@@ -149,6 +149,9 @@ func TestPostgresSetupAndPersistence(t *testing.T) {
 
 func testDatabase(t *testing.T, seed bool) *pgxpool.Pool {
 	t.Helper()
+	if testing.Short() {
+		t.Skip("PostgreSQL integration test omitted in short mode")
+	}
 	dsn := os.Getenv("QQG_TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("set QQG_TEST_DATABASE_URL to run PostgreSQL integration tests")

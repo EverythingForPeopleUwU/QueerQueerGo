@@ -137,12 +137,14 @@ Invitation links expire after seven days and can be replaced or closed. A signed
 
 ## Checks
 
-Set `QQG_TEST_DATABASE_URL` to a local or test database for the integration tests. The tests create and remove their own schemas. GitHub Actions supplies a separate PostgreSQL service.
-
 ```sh
-(cd backend && go vet ./... && go test -race ./...)
-(cd web && npm ci && npm run check && npm run build)
+(cd backend && go vet ./... && go test -short -race ./...)
+(cd web && npm ci && npm run check && npm test && npm run build)
 ```
+
+Set `QQG_TEST_DATABASE_URL` to a local test database, then run `go test -race -count=1 ./internal/httpapi` from `backend`. The integration tests create and remove their own schemas. GitHub Actions runs this job against a dedicated PostgreSQL 17 service.
+
+On a push to `main`, the staging image is published to GHCR only after backend unit tests, PostgreSQL integration tests, frontend checks, and the container smoke test pass. A staging server with `qqg-staging.timer` enabled pulls and applies the tested image. On that VPS, check `systemctl is-enabled qqg-staging.timer` and `systemctl is-active qqg-staging.timer`. Public production uses a separately approved revision.
 
 Use a branch and pull request for each change. Use `feat/codex/...` for features and `bug/codex/...` for fixes.
 
