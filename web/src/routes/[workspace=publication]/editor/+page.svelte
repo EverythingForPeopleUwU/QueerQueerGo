@@ -19,6 +19,7 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
 <h1>{text.editor.title}</h1>
 {#if page.params.workspace === 'account'}
   <div class="demo-actions">
+    <a class="button primary" href="/account/intake/publish">{text.editorialConsent.title}</a>
     <a class="button" href="/account/intake">{text.intake.queue}</a>
     {#if data.founder}<a class="button" href="/staff/team">{text.editor.team.title}</a>{/if}
     <form method="POST" action="/account?/signOut">

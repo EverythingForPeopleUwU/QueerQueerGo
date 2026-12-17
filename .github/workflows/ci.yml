@@ -161,4 +161,6 @@ jobs:
             test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
             docker tag "$image:$GITHUB_SHA" "$image:staging"
             docker push "$image:staging"
+            docker tag "$image:$GITHUB_SHA" "$image:production"
+            docker push "$image:production"
           fi
