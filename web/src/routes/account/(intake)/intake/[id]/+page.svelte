@@ -43,7 +43,17 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <a class="button" href={'/account/intake/' + data.item.id + '/evidence'}>{text.editorialConsent.viewProof}</a>
   {#if !data.item.editorialHidden}
     <a class="button" href={'/creators/' + data.item.editorialSlug}>{text.catalog.preview.openProfile}</a>
-    <form method="POST" action="?/hidePublication"><button class="button">{text.editorialConsent.hide}</button></form>
+    {#if !data.item.transferred}
+      <form method="POST" action="?/hidePublication"><button class="button">{text.editorialConsent.hide}</button></form>
+      <form class="intake-form" method="POST" action="?/transfer">
+        <label>{text.intake.recipient}<input name="recipient" required maxlength="36" autocomplete="off" /></label>
+        <p>{text.intake.recipientHint}</p>
+        <button class="button">{text.editorialConsent.transfer}</button>
+      </form>
+      {#if form?.transferLink}<InvitationLink url={form.transferLink.url} />{/if}
+      <form method="POST" action="?/cancelTransfer"><button class="button">{text.editorialConsent.cancelTransfer}</button></form>
+      {#if form?.transferCanceled}<p role="status">{text.editorialConsent.transferCanceled}</p>{/if}
+    {/if}
   {/if}
 {/if}
 {#if active}

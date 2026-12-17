@@ -172,7 +172,7 @@ func TestStaffPasswordsAndAuthorSubmission(t *testing.T) {
 	}
 
 	const intake = "/api/v1/intake"
-	editorial := map[string]any{"fields": fields, "confirmed": true, "proof": "upload:ZmFrZQ=="}
+	editorial := map[string]any{"confirmed": true, "proof": "upload:ZmFrZQ=="}
 	request(http.MethodPost, intake+"/editorial", editorSession.Token, editorial, http.StatusBadRequest)
 	var pngBytes bytes.Buffer
 	if err := png.Encode(&pngBytes, image.NewRGBA(image.Rect(0, 0, 8, 8))); err != nil {
@@ -184,6 +184,19 @@ func TestStaffPasswordsAndAuthorSubmission(t *testing.T) {
 	editorial["confirmed"] = false
 	request(http.MethodPost, intake+"/editorial", editorSession.Token, editorial, http.StatusBadRequest)
 	editorial["confirmed"] = true
+	fields.Cover = editorial["proof"].(string)
+	var prepared struct {
+		Preview string
+		Fields  publication.Fields
+	}
+	decode(request(http.MethodPost, intake+"/editorial/preview", editorSession.Token, fields, http.StatusOK), &prepared)
+	if !strings.HasPrefix(prepared.Fields.Cover, "data:image/jpeg;base64,") {
+		t.Fatal("avatar was not sanitized for preview")
+	}
+	editorial["preview"] = prepared.Preview
+	editorial["proof"] = "upload:ZmFrZQ=="
+	request(http.MethodPost, intake+"/editorial", editorSession.Token, editorial, http.StatusBadRequest)
+	editorial["proof"] = fields.Cover
 	var published struct{ Slug string }
 	decode(request(http.MethodPost, intake+"/editorial", editorSession.Token, editorial, http.StatusOK), &published)
 	var entry string
@@ -196,9 +209,53 @@ func TestStaffPasswordsAndAuthorSubmission(t *testing.T) {
 	if !bytes.HasPrefix(proof, []byte{0xff, 0xd8}) {
 		t.Fatal("consent proof was not stored as a sanitized JPEG")
 	}
-	request(http.MethodGet, "/api/v1/creators/"+published.Slug, "", nil, http.StatusOK)
-	request(http.MethodPost, intake+"/queue/"+entry+"/hide-publication", editorSession.Token, nil, http.StatusOK)
-	request(http.MethodGet, "/api/v1/creators/"+published.Slug, "", nil, http.StatusNotFound)
+	url := "/api/v1/creators/" + published.Slug
+	var before catalog.Profile
+	decode(request(http.MethodGet, url, "", nil, http.StatusOK), &before)
+	if before.Cover != prepared.Fields.Cover {
+		t.Fatal("published avatar differs from preview")
+	}
+	actor, err = sessions.Actor(ctx, author.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var other accounts.LocalRegistration
+	decode(post("local/register", "", map[string]string{"username": "second-user", "password": "bright-white-clouds", "client": "127.0.0.1"}, http.StatusOK), &other)
+	transferPath := intake + "/queue/" + entry + "/transfer"
+	newTransfer := func() string {
+		t.Helper()
+		var link struct{ Code string }
+		decode(request(http.MethodPost, transferPath, editorSession.Token, map[string]string{"recipient": strings.TrimPrefix(actor.ID, "account:")}, http.StatusOK), &link)
+		return link.Code
+	}
+	link := newTransfer()
+	reply := func(code, token string, status int) {
+		t.Helper()
+		request(http.MethodPost, intake+"/invitations/respond", token, map[string]string{"code": code, "decision": "accept"}, status)
+	}
+	reply(link, other.Token, http.StatusNotFound)
+	request(http.MethodPost, intake+"/queue/"+entry+"/cancel-transfer", editorSession.Token, nil, http.StatusOK)
+	reply(link, author.Token, http.StatusNotFound)
+	link = newTransfer()
+	if _, err := pool.Exec(ctx, `UPDATE editorial_publication_transfers SET expires_at=now() WHERE intake_id=$1`, entry); err != nil {
+		t.Fatal(err)
+	}
+	reply(link, author.Token, http.StatusNotFound)
+	link = newTransfer()
+	reply(link, author.Token, http.StatusOK)
+	reply(link, author.Token, http.StatusNotFound)
+	var after catalog.Profile
+	decode(request(http.MethodGet, url, "", nil, http.StatusOK), &after)
+	if after.Slug != before.Slug || after.Name != before.Name || after.Cover != before.Cover {
+		t.Fatal("transfer changed the published card")
+	}
+	request(http.MethodGet, profiles+"/"+published.Slug, author.Token, nil, http.StatusOK)
+	request(http.MethodPost, profiles+"/"+published.Slug+"/hide", author.Token, nil, http.StatusOK)
+	request(http.MethodGet, url, "", nil, http.StatusNotFound)
+	var cleanupScheduled bool
+	if err := pool.QueryRow(ctx, `SELECT remove_after>now() FROM editorial_publication_consent WHERE intake_id=$1`, entry).Scan(&cleanupScheduled); err != nil || !cleanupScheduled {
+		t.Fatal("author hide did not schedule evidence cleanup", err)
+	}
 	if _, err := pool.Exec(ctx, `UPDATE editorial_publication_consent SET remove_after=now() WHERE intake_id=$1`, entry); err != nil {
 		t.Fatal(err)
 	}

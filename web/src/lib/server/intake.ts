@@ -17,6 +17,8 @@ export interface IntakeRecord {
   expiresAt?: string;
   profileSlug?: string;
   editorialSlug?: string;
+  transferred?: boolean;
+  transfer?: boolean;
   editorialHidden?: boolean;
 }
 

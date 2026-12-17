@@ -16,25 +16,28 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
   preview: async (event) => {
     await requireAccount(event, 'editor');
-    return { fields: readFields(await event.request.formData()), preview: true };
+    const form = await event.request.formData();
+    const fields = readFields(form);
+    const cover = await readImage(form, 'avatar');
+    if (cover === null) return fail(400, { fields, error: messages(event.locals.locale).editorialConsent.avatarHint });
+    const id = event.url.searchParams.get('entry');
+    const path = id ? 'queue/' + encodeURIComponent(id) + '/preview' : 'editorial/preview';
+    const result = await intakeRequest<{ preview: string; fields: PublicationFields }>(event, path, { ...fields, cover });
+    if (!result.ok) return fail(result.status, { fields, error: result.message });
+    return result.value;
   },
   publish: async (event) => {
     await requireAccount(event, 'editor');
     const copy = messages(event.locals.locale).editorialConsent;
     const form = await event.request.formData();
-    let fields: PublicationFields;
-    try {
-      fields = JSON.parse(String(form.get('fields')));
-      if (!fields || typeof fields.name !== 'string') return fail(400, { error: copy.previewError });
-    } catch {
-      return fail(400, { error: copy.previewError });
-    }
+    const preview = String(form.get('preview') ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(preview)) return fail(400, { error: copy.previewError });
     const proof = await readImage(form, 'proof');
-    if (!proof || !form.has('confirmed')) return fail(400, { fields, preview: true, error: !proof ? copy.proofHint : copy.confirm });
+    if (!proof || !form.has('confirmed')) return fail(400, { error: !proof ? copy.proofHint : copy.confirm });
     const id = event.url.searchParams.get('entry');
     const result = await intakeRequest(event, id ? 'queue/' + encodeURIComponent(id) + '/publish' : 'editorial',
-      { fields, proof, confirmed: true });
-    if (!result.ok) return fail(result.status, { fields, preview: true, error: result.message });
+      { preview, proof, confirmed: true });
+    if (!result.ok) return fail(result.status, { error: result.message });
     redirect(303, '/account/intake' + (id ? '/' + encodeURIComponent(id) : ''));
   }
 };

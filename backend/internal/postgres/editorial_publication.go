@@ -7,7 +7,6 @@ package postgres
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"time"
 
@@ -17,23 +16,29 @@ import (
 )
 
 func (s *Intake) PublishWithConsent(ctx context.Context, actor publication.Actor, id pgtype.UUID,
-	fields publication.Fields, confirmed bool, upload string) (string, error) {
+	confirmed bool, upload string, preview pgtype.UUID) (string, error) {
 	if !editor(actor) {
 		return "", publication.ErrForbidden
 	}
-	if !confirmed || !fields.HasVerificationContact() || !fields.Normalize() {
+	if !confirmed || !preview.Valid {
 		return "", publication.ErrInvalid
-	}
-	key, err := profileLink(fields.Link)
-	if err != nil {
-		return "", err
 	}
 	image, ok := publication.ConsentProof(upload)
 	if !ok {
 		return "", publication.ErrInvalid
 	}
 	var slug string
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var fields publication.Fields
+		if err := tx.QueryRow(ctx, `DELETE FROM editorial_publication_previews
+			WHERE id=$1 AND editor_id=$2 AND intake_id IS NOT DISTINCT FROM $3 AND expires_at>now()
+			RETURNING fields`, preview, actor.ID, id).Scan(&fields); err != nil {
+			return intakeError(err)
+		}
+		key, err := profileLink(fields.Link)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 1))`, key); err != nil {
 			return err
 		}
@@ -77,12 +82,34 @@ func (s *Intake) PublishWithConsent(ctx context.Context, actor publication.Actor
 		if err := projectPublishedRevision(ctx, tx, profile); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `
+		_, err = tx.Exec(ctx, `
 			INSERT INTO editorial_publication_consent(intake_id,creator_slug,revision,image)
 			VALUES ($1,$2,$3,$4)`, idText, slug, version, image)
 		return err
 	})
 	return slug, err
+}
+
+func (s *Intake) PrepareEditorialPublication(ctx context.Context, actor publication.Actor, id pgtype.UUID, fields publication.Fields) (string, publication.Fields, error) {
+	if !editor(actor) {
+		return "", publication.Fields{}, publication.ErrForbidden
+	}
+	if !fields.HasVerificationContact() || !fields.Normalize() {
+		return "", publication.Fields{}, publication.ErrInvalid
+	}
+	if id.Valid {
+		item, err := s.Get(ctx, actor, id)
+		if err != nil {
+			return "", publication.Fields{}, err
+		}
+		if item.State != "suggested" && item.State != "invited" {
+			return "", publication.Fields{}, publication.ErrConflict
+		}
+	}
+	var preview string
+	err := s.pool.QueryRow(ctx, `INSERT INTO editorial_publication_previews(editor_id,intake_id,fields)
+		VALUES ($1,$2,$3) RETURNING id::text`, actor.ID, id, fields).Scan(&preview)
+	return preview, fields, err
 }
 
 func (s *Intake) EditorialConsent(ctx context.Context, actor publication.Actor, id pgtype.UUID) ([]byte, error) {
@@ -101,17 +128,12 @@ func (s *Intake) HideEditorialPublication(ctx context.Context, actor publication
 		return publication.ErrForbidden
 	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var slug string
-		err := tx.QueryRow(ctx, `
-			UPDATE editorial_publication_consent SET remove_after=COALESCE(remove_after,now()+interval '30 days')
-			WHERE intake_id=$1 RETURNING creator_slug`, id).Scan(&slug)
-		if errors.Is(err, pgx.ErrNoRows) {
+		result, err := tx.Exec(ctx, `UPDATE catalog_creators c SET visibility='hidden'
+			FROM editorial_publication_consent e WHERE e.intake_id=$1 AND e.creator_slug=c.slug
+			AND c.owner_id='editorial:' || e.intake_id::text`, id)
+		if err == nil && result.RowsAffected() == 0 {
 			return publication.ErrNotFound
 		}
-		if err != nil {
-			return err
-		}
-		_, err = tx.Exec(ctx, `UPDATE catalog_creators SET visibility='hidden' WHERE slug=$1`, slug)
 		return err
 	})
 }
