@@ -33,6 +33,8 @@ type Intake struct{ pool *pgxpool.Pool }
 func NewIntake(pool *pgxpool.Pool) *Intake { return &Intake{pool: pool} }
 
 type IntakeRecord struct {
+	Transfer        bool               `json:"transfer,omitempty"`
+	Transferred     bool               `json:"transferred,omitempty"`
 	ID              string             `json:"id"`
 	Origin          string             `json:"origin"`
 	State           string             `json:"state"`
@@ -50,11 +52,13 @@ type Invitation struct {
 
 const intakeColumns = `id::text, origin, state, fields, expires_at, coalesce(profile_slug, ''),
 	coalesce((SELECT creator_slug FROM editorial_publication_consent e WHERE e.intake_id=creator_intake.id), ''),
-	coalesce((SELECT e.remove_after IS NOT NULL FROM editorial_publication_consent e WHERE e.intake_id=creator_intake.id), false)`
+	coalesce((SELECT e.remove_after IS NOT NULL FROM editorial_publication_consent e WHERE e.intake_id=creator_intake.id), false),
+	EXISTS (SELECT 1 FROM editorial_publication_consent e JOIN catalog_creators c ON c.slug=e.creator_slug
+		WHERE e.intake_id=creator_intake.id AND c.owner_id LIKE 'account:%')`
 
 func scanIntake(row pgx.Row) (IntakeRecord, error) {
 	var record IntakeRecord
-	err := row.Scan(&record.ID, &record.Origin, &record.State, &record.Fields, &record.ExpiresAt, &record.ProfileSlug, &record.EditorialSlug, &record.EditorialHidden)
+	err := row.Scan(&record.ID, &record.Origin, &record.State, &record.Fields, &record.ExpiresAt, &record.ProfileSlug, &record.EditorialSlug, &record.EditorialHidden, &record.Transferred)
 	return record, intakeError(err)
 }
 
@@ -199,10 +203,14 @@ func (s *Intake) Inspect(ctx context.Context, actor publication.Actor, code stri
 		return IntakeRecord{}, publication.ErrNotFound
 	}
 	digest := sha256.Sum256([]byte(code))
-	return scanIntake(s.pool.QueryRow(ctx, `SELECT `+intakeColumns+` FROM creator_intake
+	record, err := scanIntake(s.pool.QueryRow(ctx, `SELECT `+intakeColumns+` FROM creator_intake
 		WHERE token_hash=$1 AND expires_at > now()
 		  AND ('account:' || recipient_id::text = $2 OR (recipient_id IS NULL AND state='claimed' AND claimed_by=$2))
 		  AND (state='invited' OR (state='claimed' AND claimed_by=$2))`, digest[:], actor.ID))
+	if errors.Is(err, publication.ErrNotFound) {
+		return s.inspectTransfer(ctx, actor, digest[:])
+	}
+	return record, err
 }
 
 func (s *Intake) Respond(ctx context.Context, actor publication.Actor, code string, accept bool) (string, error) {
@@ -247,6 +255,9 @@ func (s *Intake) Respond(ctx context.Context, actor publication.Actor, code stri
 		_, err = tx.Exec(ctx, `UPDATE creator_intake SET state='claimed', profile_slug=$2, claimed_by=$3 WHERE token_hash=$1`, digest[:], slug, actor.ID)
 		return err
 	})
+	if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, publication.ErrNotFound) {
+		return s.respondTransfer(ctx, actor, digest[:], accept)
+	}
 	return slug, intakeError(err)
 }
 

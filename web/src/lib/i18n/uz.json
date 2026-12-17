@@ -1,5 +1,12 @@
 {
   "editorialConsent": {
+    "avatar": "Ochiq avatar",
+    "avatarHint": "JPEG yoki PNG, 4 MiB gacha. Tasvir katalogda chiqadi.",
+    "transfer": "Profil boshqaruvini topshirish",
+    "cancelTransfer": "Topshirish havolasini bekor qilish",
+    "transferCanceled": "Topshirish havolasi bekor qilindi.",
+    "transferExplain": "Tahririyat ushbu profilni boshqarishni sizga taklif qilmoqda. Uning manzili va e’lon qilingan ma’lumotlari saqlanadi.",
+    "acceptTransfer": "Boshqaruvni qabul qilish",
     "title": "Rozilik dalili bilan e’lon qilish",
     "review": "Nashrni oldindan ko‘rish",
     "confirm": "Akkauntni tekshirdim va kartaning aynan shu versiyasi va havolalarini e’lon qilishga rozilik oldim.",

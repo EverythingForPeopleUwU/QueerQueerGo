@@ -119,16 +119,65 @@ func registerIntake(mux *http.ServeMux, store *postgres.Intake, authenticate fun
 			}
 		}
 		var input struct {
-			Fields    publication.Fields `json:"fields"`
-			Confirmed bool               `json:"confirmed"`
-			Proof     string             `json:"proof"`
+			Confirmed bool   `json:"confirmed"`
+			Preview   string `json:"preview"`
+			Proof     string `json:"proof"`
 		}
 		if err := readPublicationJSONLimit(w, r, &input, 6*1024*1024); err != nil {
 			return nil, err
 		}
-		slug, err := store.PublishWithConsent(ctx, actor, id, input.Fields, input.Confirmed, input.Proof)
+		var preview pgtype.UUID
+		if input.Preview != "" && (preview.Scan(input.Preview) != nil || !preview.Valid) {
+			return nil, publication.ErrInvalid
+		}
+		slug, err := store.PublishWithConsent(ctx, actor, id, input.Confirmed, input.Proof, preview)
 		return map[string]string{"slug": slug}, err
 	}
+	prepare := func(ctx context.Context, actor publication.Actor, w http.ResponseWriter, r *http.Request) (any, error) {
+		if actor.Role != publication.Editor {
+			return nil, publication.ErrForbidden
+		}
+		var id pgtype.UUID
+		if r.PathValue("id") != "" {
+			var err error
+			id, err = parseID(r)
+			if err != nil {
+				return nil, err
+			}
+		}
+		var fields publication.Fields
+		if err := readPublicationJSONLimit(w, r, &fields, 6*1024*1024); err != nil {
+			return nil, err
+		}
+		preview, fields, err := store.PrepareEditorialPublication(ctx, actor, id, fields)
+		return map[string]any{"preview": preview, "fields": fields}, err
+	}
+	register(http.MethodPost, "/editorial/preview", prepare)
+	register(http.MethodPost, "/queue/{id}/preview", prepare)
+	register(http.MethodPost, "/queue/{id}/transfer", func(ctx context.Context, actor publication.Actor, w http.ResponseWriter, r *http.Request) (any, error) {
+		id, err := parseID(r)
+		if err != nil {
+			return nil, err
+		}
+		var input struct {
+			Recipient string `json:"recipient"`
+		}
+		if err := readPublicationJSON(w, r, &input); err != nil {
+			return nil, err
+		}
+		var recipient pgtype.UUID
+		if recipient.Scan(input.Recipient) != nil || !recipient.Valid {
+			return nil, publication.ErrInvalid
+		}
+		return store.InviteEditorialTransfer(ctx, actor, id, recipient)
+	})
+	register(http.MethodPost, "/queue/{id}/cancel-transfer", func(ctx context.Context, actor publication.Actor, _ http.ResponseWriter, r *http.Request) (any, error) {
+		id, err := parseID(r)
+		if err != nil {
+			return nil, err
+		}
+		return receipt, store.CancelEditorialTransfer(ctx, actor, id)
+	})
 	register(http.MethodPost, "/editorial", publish)
 	register(http.MethodPost, "/queue/{id}/publish", publish)
 	register(http.MethodPost, "/queue/{id}/hide-publication", func(ctx context.Context, actor publication.Actor, _ http.ResponseWriter, r *http.Request) (any, error) {

@@ -53,14 +53,15 @@ Section 7(b) attribution terms: see ADDITIONAL_TERMS.md.
   <p role="alert">{data.error}</p>
   <p>{text.intake.accessHint}</p>
 {:else if data.item}
-  {#if data.item.profileSlug}
+  {#if data.item.profileSlug && !data.item.transfer}
     <p>{text.intake.accepted}</p>
     <div><a class="button primary" href={'/account/author/' + data.item.profileSlug}>{text.intake.openDraft}</a></div>
   {:else}
     <p>{text.intake.afterAcceptance}</p>
+    {#if data.item.transfer}<p>{text.editorialConsent.transferExplain}</p>{/if}
     <DraftPreview fields={data.item.fields} />
     <form class="intake-actions" method="POST" action="?/respond">
-      <button class="button primary" type="submit" name="decision" value="accept">{text.intake.accept}</button>
+      <button class="button primary" type="submit" name="decision" value="accept">{data.item.transfer ? text.editorialConsent.acceptTransfer : text.intake.accept}</button>
       <button class="button" type="submit" name="decision" value="decline">{text.intake.decline}</button>
     </form>
   {/if}

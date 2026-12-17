@@ -1,5 +1,12 @@
 {
   "editorialConsent": {
+    "avatar": "Public avatar",
+    "avatarHint": "JPEG or PNG up to 4 MiB. This image will appear in the catalog.",
+    "transfer": "Transfer profile ownership",
+    "cancelTransfer": "Cancel transfer link",
+    "transferCanceled": "Transfer link canceled.",
+    "transferExplain": "The editorial team is offering you ownership of this profile. Its URL and published details will stay the same.",
+    "acceptTransfer": "Accept ownership",
     "title": "Publish with proof of consent",
     "review": "Preview publication",
     "confirm": "I verified the account and obtained consent to publish this exact version and its links.",

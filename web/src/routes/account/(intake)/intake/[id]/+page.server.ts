@@ -25,6 +25,19 @@ export const actions: Actions = {
     if (!result.ok) return fail(result.status, { error: result.message, values, recipient });
     return { invitation: invitationLink(result.value) };
   },
+  transfer: async (event) => {
+    await requireAccount(event, 'editor');
+    const recipient = String((await event.request.formData()).get('recipient') ?? '').trim();
+    const result = await intakeRequest<Invitation>(event, 'queue/' + encodeURIComponent(event.params.id) + '/transfer', { recipient });
+    if (!result.ok) return fail(result.status, { error: result.message });
+    return { transferLink: invitationLink(result.value) };
+  },
+  cancelTransfer: async (event) => {
+    await requireAccount(event, 'editor');
+    const result = await intakeRequest(event, 'queue/' + encodeURIComponent(event.params.id) + '/cancel-transfer', {});
+    if (!result.ok) return fail(result.status, { error: result.message });
+    return { transferCanceled: true };
+  },
   hidePublication: async (event) => {
     await requireAccount(event, 'editor');
     const path = 'queue/' + encodeURIComponent(event.params.id);
