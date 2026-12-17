@@ -272,7 +272,7 @@ h2 { font-size:clamp(1.65rem,3.3vw,2.65rem); }
   .intro p { font-size:.96rem;margin-top:4px; }
   .catalog-bar { flex-wrap:wrap;gap:7px; }
   .controls { flex-wrap:wrap; }
-  .results { grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 10px; }
+  .results { grid-template-columns:minmax(0,1fr);gap:20px; }
   .card-name { font-size:1.04rem; }
   .card-description { font-size:.87rem;line-height:1.4; }
   .filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
